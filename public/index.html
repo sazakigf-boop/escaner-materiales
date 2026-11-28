@@ -298,7 +298,8 @@ const $ = id => document.getElementById(id);
 const KEY = "escaner-materiales-v1", PKEY = "escaner-materiales-clave";
 let state = { rows: [], meta: { fecha: "", brigada: "", circuito: "" }, sheet: 0 };
 try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && Array.isArray(s.rows)) state = s; } catch (e) {}
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} };
+const saveLocal = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} };
+const save = () => { saveLocal(); if (typeof pushSoon === "function") pushSoon(); };
 let sample = false, ctl = null, busy = false, listing = false, confirmClear = false;
 
 const UNITS = [[/^(m|mt|mts|mtr|mtrs|metro|metros|ml)$/, "mt"], [/^(pie|pies|ft)$/, "pies"], [/^(u|ud|uds|un|und|unds|unid|unidad|unidades|pz|pza|pzas|pieza|piezas)$/, ""], [/^(lb|lbs|libra|libras)$/, "lb"], [/^(kg|kgs|kilo|kilos)$/, "kg"]];
@@ -697,7 +698,7 @@ $("clear").onclick = () => {
     return;
   }
   confirmClear = false; $("clear").textContent = "Borrar todo";
-  state = { rows: [], meta: { fecha: "", brigada: "", circuito: "" }, sheet: 0 };
+  state = { rows: [], meta: { fecha: "", brigada: "", circuito: "" }, sheet: 0, rev: state.rev };
   $("thumbs").textContent = ""; say("status", ""); say("msg", ""); save(); render();
 };
 
@@ -1024,7 +1025,42 @@ async function refreshList() {
     if (j.exists && j.text !== pack([...cat])) setCatalog(unpack(j.text));
   } catch (e) {}
 }
-document.addEventListener("visibilitychange", () => { if (!document.hidden) refreshList(); });
+document.addEventListener("visibilitychange", () => { if (!document.hidden) { refreshList(); pullReport(); } });
+
+/* ----- sincronizar el reporte entre celular y PC ----- */
+let pushTimer = null, dirty = false, syncing = false;
+const typing = () => { const a = document.activeElement; return a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && !$("gate").contains(a); };
+function adopt(rev, remote) {
+  state = Object.assign({ rows: [], meta: { fecha: "", brigada: "", circuito: "" }, sheet: 0 }, remote, { rev });
+  dirty = false; saveLocal(); render();
+}
+function pushSoon() { if (!sample) return; dirty = true; clearTimeout(pushTimer); pushTimer = setTimeout(pushReport, 1200); }
+async function pushReport() {
+  if (!sample || syncing || !dirty) return;
+  syncing = true;
+  try {
+    const strip = o => JSON.stringify({ ...o, rev: 0 });
+    const sent = strip(state);
+    const r = await api("/api/reporte", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ baseRev: state.rev || 0, state }) });
+    const j = await r.json().catch(() => null);
+    if (r.ok && j) {
+      state.rev = j.rev; saveLocal();
+      dirty = strip(state) !== sent; // si cambió mientras se guardaba, se vuelve a enviar
+    } else if (r.status === 409 && j && j.state) { adopt(j.rev, j.state); say("status", "El reporte se actualizó desde otro dispositivo."); }
+  } catch (e) {} finally { syncing = false; if (dirty) { clearTimeout(pushTimer); pushTimer = setTimeout(pushReport, 3000); } }
+}
+async function pullReport() {
+  if (!sample || syncing || dirty || busy || editing || pending.length || typing()) return;
+  syncing = true;
+  try {
+    const r = await api("/api/reporte?rev=" + (state.rev || 0));
+    const j = await r.json().catch(() => null);
+    if (!r.ok || !j || j.same) return;
+    if (j.state) { if (!dirty) adopt(j.rev, j.state); }
+    else if (state.rows.length) { syncing = false; dirty = true; await pushReport(); }
+  } catch (e) {} finally { syncing = false; }
+}
+setInterval(() => { if (!document.hidden) pullReport(); }, 8000);
 $("gateForm").onsubmit = e => {
   e.preventDefault();
   try { localStorage.setItem(PKEY, $("pw").value); } catch (_) {}
@@ -1036,6 +1072,7 @@ $("logout").onclick = () => { try { localStorage.removeItem(PKEY); } catch (e) {
 try { const t = localStorage.getItem(CKEY); if (t) { const c = unpack(t); setTimeout(() => { if (!cat.size && catState !== "listo") setCatalog(c); }); } } catch (e) {}
 setBusy(false); catUI(); search();
 if (pass()) startCatalog(); else showGate("");
+setTimeout(function first() { if (sample) pullReport(); else setTimeout(first, 1000); }, 1000);
 </script>
 </body>
 </html>
