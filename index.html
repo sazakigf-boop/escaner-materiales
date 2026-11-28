@@ -1,0 +1,1041 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#F2F4F8">
+<title>Escáner de materiales</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%232447F5'/%3E%3Cpath d='M9 13V9h4M19 9h4v4M23 19v4h-4M13 23H9v-4M9 16h14' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700;800&display=swap">
+<style>
+/* Diseño claro y profesional: fondo gris azulado, tarjetas blancas, azul como único color de acción, menta solo en el escáner. */
+:root{color-scheme:light;--bg:#F2F4F8;--card:#fff;--field:#F5F7FB;--ink:#0F1B33;--muted:#566176;--line:#E1E6EF;--brand:#2447F5;--brand-dark:#1A2FB8;--brand-soft:#E9EDFF;--mint:#5CF2C0;--warn-bg:#FFF4D6;--warn-line:#E8B93C;--warn:#7A4A00;--danger:#C62828;--ok:#0B7A55;
+--font:"Hanken Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;--sh:0 1px 2px rgba(15,27,51,.06),0 10px 26px rgba(15,27,51,.06)}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 var(--font);-webkit-font-smoothing:antialiased}
+main{max-width:600px;margin:0 auto;padding:0 16px calc(104px + env(safe-area-inset-bottom,0px));padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.bar{position:sticky;top:0;z-index:8;display:flex;align-items:center;gap:10px;margin:0 -16px 8px;padding:calc(10px + env(safe-area-inset-top,0px)) 16px 10px;background:rgba(242,244,248,.92);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.bar b{font-weight:700;font-size:16px;letter-spacing:-.01em;flex:1}
+.mark{width:34px;height:34px;border-radius:10px;background:var(--brand);display:grid;place-items:center;flex:none}
+.mark svg{width:20px;height:20px;fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round}
+.bar button{min-height:40px;padding:6px 12px;font-size:14px;color:var(--muted);background:transparent;border-color:transparent}
+.panel{display:flex;flex-direction:column;gap:28px;animation:in .28s ease-out}
+@keyframes in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+section{display:flex;flex-direction:column;gap:12px;min-width:0}
+h1,h2{margin:0;text-wrap:balance;letter-spacing:-.02em}
+h2{font-size:19px;line-height:1.2;font-weight:700}
+.title{font-size:32px;line-height:1.05;font-weight:800;padding-top:6px}
+p{margin:0}.muted{color:var(--muted);font-size:14.5px}
+
+/* portada: tarjeta azul con una hoja que se escanea */
+.hero{position:relative;overflow:hidden;isolation:isolate;border-radius:26px;padding:22px 20px 20px;color:#fff;background:radial-gradient(120% 100% at 100% 0%,#5B78FF 0%,#2447F5 48%,#1A2FB8 100%);box-shadow:0 20px 40px rgba(36,71,245,.26);display:flex;flex-direction:column;gap:18px;min-height:360px}
+.hero .copy{max-width:58%}
+.hero h1{font-size:30px;line-height:1.06;font-weight:800}
+.hero p{margin-top:8px;color:#DCE3FF;font-size:15px}
+.sheet{position:absolute;right:-6px;top:14px;width:150px;height:auto;z-index:-1;filter:drop-shadow(0 14px 18px rgba(8,16,90,.35))}
+.scan{animation:scan 3.4s ease-in-out infinite}
+@keyframes scan{0%{transform:translateY(14px);opacity:0}12%{opacity:1}88%{opacity:1}100%{transform:translateY(184px);opacity:0}}
+.hero .acts2{display:flex;flex-direction:column;gap:10px;margin-top:auto}
+
+/* botones */
+button,.pick{display:flex;flex-direction:row;align-items:center;justify-content:center;gap:8px;min-height:48px;font:600 15.5px/1.2 var(--font);border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:14px;padding:12px 16px;cursor:pointer;text-align:center;transition:transform .12s,background .15s,box-shadow .15s}
+button:hover:not(:disabled),.pick:hover{box-shadow:0 4px 14px rgba(15,27,51,.1)}
+button:active:not(:disabled),.pick:active{transform:scale(.98)}
+.primary{background:var(--brand);border-color:transparent;color:#fff}
+.primary:hover:not(:disabled){background:var(--brand-dark)}
+.hero .pick.go{background:#fff;color:var(--brand-dark);border:0;font-weight:700;font-size:16.5px;min-height:52px}
+.hero .pick.alt{background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.4)}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,summary:focus-visible,.pick:focus-within{outline:3px solid #7C93FF;outline-offset:2px}
+.pick{position:relative}
+.pick input{position:absolute;opacity:0;width:1px;height:1px}
+.pick.off{opacity:.45;cursor:default}
+svg.ico{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1 1 140px}
+
+/* campos */
+input[type=text],input[type=search],input[type=password],textarea,select{width:100%;min-width:0;max-width:100%;font:500 16px var(--font);background:var(--field);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:11px 12px}
+input:focus,textarea:focus,select:focus{border-color:var(--brand)}
+input::placeholder,textarea::placeholder{color:#7A8498}
+textarea{min-height:110px;resize:vertical;font-weight:400;font-size:15px}
+label{font-size:14px;font-weight:500;color:var(--muted);display:flex;flex-direction:column;gap:6px;min-width:0}
+.meta{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;background:var(--card);border-radius:18px;padding:14px;box-shadow:var(--sh)}
+@media (max-width:460px){.meta{grid-template-columns:1fr}}
+
+/* detalle */
+#rows{display:flex;flex-direction:column;gap:8px}
+.item{display:grid;grid-template-columns:minmax(0,1fr) 96px 44px;gap:8px;align-items:center;background:var(--card);border-radius:16px;padding:10px;box-shadow:var(--sh)}
+.item input[type=text]{font:700 17px var(--font);font-variant-numeric:tabular-nums;padding:10px 12px}
+.item.head{background:none;box-shadow:none;padding:0 10px;font-size:13px;font-weight:500;color:var(--muted)}
+.item.flag{background:var(--warn-bg);box-shadow:inset 0 0 0 1.5px var(--warn-line)}
+.info{grid-column:1/-1;font-size:14px;color:var(--muted);overflow-wrap:anywhere;display:flex;flex-direction:column;gap:6px}
+.info:empty{display:none}
+.info b{color:var(--ink);font-weight:700;margin-right:8px;font-variant-numeric:tabular-nums}
+.item.flag .info{color:var(--warn)}
+.note{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;gap:8px;color:var(--warn);font-size:14px;font-weight:500}
+.note button{min-height:36px;padding:6px 12px;font-size:14px;background:#fff;border-color:var(--warn-line);color:var(--warn)}
+.del{padding:0;background:transparent;border-color:transparent;color:var(--muted)}
+.warnbtn{background:var(--warn-bg);border-color:var(--warn-line);color:var(--warn)}
+
+/* resumen */
+#total{font:600 15px/1.3 var(--font);color:var(--muted)}
+#sum{display:flex;flex-direction:column;gap:8px}
+.line{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 14px;align-content:center;padding:12px 14px;background:var(--card);border-radius:16px;box-shadow:var(--sh);overflow-wrap:anywhere}
+.line .code{grid-column:1}
+.line small{grid-column:1;font-size:13.5px;color:var(--muted)}
+.line .big{grid-column:2;grid-row:1/span 4;align-self:center;text-align:center;font:700 18px/1 var(--font);font-variant-numeric:tabular-nums;color:var(--brand-dark);background:var(--brand-soft);border-radius:12px;padding:10px 14px}
+.line.flag{background:var(--warn-bg);box-shadow:inset 0 0 0 1.5px var(--warn-line)}
+.line.flag small{color:var(--warn)}
+.line.flag .big{background:#fff;color:var(--ink)}
+.code{font:700 16px/1.2 var(--font);font-variant-numeric:tabular-nums}
+
+/* materiales */
+#results{display:flex;flex-direction:column;gap:8px}
+.hit{display:grid;grid-template-columns:minmax(0,1fr) 84px auto;gap:8px;align-items:center;background:var(--card);border-radius:16px;padding:12px;box-shadow:var(--sh)}
+.hit .what{grid-column:1/-1;font-size:14.5px;overflow-wrap:anywhere;color:var(--ink)}
+.hit .what .code{margin-bottom:2px}
+.hit .primary{padding-inline:14px}
+.acts{grid-column:1/-1;display:flex;gap:8px;border-top:1px solid var(--line);padding-top:8px}
+.acts button{flex:1;min-height:40px;padding:8px;font-size:14px;background:transparent;border-color:transparent;color:var(--muted)}
+.acts button.sure{background:var(--danger);color:#fff}
+.edit{display:flex;flex-direction:column;gap:10px;background:var(--card);border-radius:16px;padding:14px;box-shadow:0 0 0 2px var(--brand)}
+#listArea{display:flex;flex-direction:column;gap:12px;scroll-margin-top:calc(70px + env(safe-area-inset-top,0px))}
+#listArea:has(#preview[hidden]):has(#catMsg:empty){display:none}
+#preview{background:var(--card);border-radius:18px;padding:16px;box-shadow:0 0 0 2px var(--brand)}
+#preview{display:flex;flex-direction:column;gap:12px}
+#previewList{display:flex;flex-direction:column;gap:10px;font-size:14px;overflow-wrap:anywhere}
+.new{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:6px;padding-bottom:10px;border-bottom:1px solid var(--line)}
+.new .name{grid-column:1/-1}
+.new.flag{background:var(--warn-bg);border-radius:10px;padding:8px}
+.card-conduce{background:var(--card);border-radius:20px;padding:16px;box-shadow:var(--sh)}
+summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:12px;background:var(--card);border-radius:16px;padding:14px 16px;box-shadow:var(--sh)}
+summary::-webkit-details-marker{display:none}
+summary h2{font-size:17px}
+summary::after{content:"+";font:600 26px/1 var(--font);color:var(--brand)}
+details[open] summary::after{content:"−"}
+.stack{display:flex;flex-direction:column;gap:12px;margin-top:12px}
+
+/* avisos */
+#status,#msg,#catMsg,#catStatus{overflow-wrap:anywhere;font-size:14.5px}
+#status:empty,#msg:empty,#catMsg:empty,#catStatus:empty,#results:empty,#sum:empty,#total:empty,#thumbs:empty,#found:empty{display:none}
+.err{color:var(--danger);font-weight:500}
+.scanning #status:not(:empty)::after,.scanning #catStatus:not(:empty)::after{content:"";display:block;height:4px;margin-top:8px;border-radius:4px;background:linear-gradient(90deg,transparent,var(--brand),transparent) 0 0/45% 100% no-repeat var(--line);animation:sweep 1.3s linear infinite}
+@keyframes sweep{from{background-position:-80% 0}to{background-position:180% 0}}
+#thumbs{display:flex;gap:8px;overflow-x:auto}
+#thumbs img{height:110px;border-radius:12px;box-shadow:var(--sh)}
+#dup{display:flex;flex-direction:column;gap:8px;background:var(--warn-bg);color:var(--warn);border:1.5px solid var(--warn-line);border-radius:16px;padding:14px;font-size:15px}
+#dup button{background:#fff}
+.feed{display:flex;flex-direction:column;gap:12px}
+.feed:not(:has(> :not(:empty):not([hidden]))){display:none}
+
+/* pestañas */
+nav{position:fixed;left:0;right:0;bottom:0;z-index:9;display:flex;justify-content:center;gap:6px;background:rgba(255,255,255,.94);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-top:1px solid var(--line);padding:6px max(12px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px))}
+nav button{flex:1 1 0;max-width:200px;min-width:0;flex-direction:column;gap:3px;min-height:56px;padding:6px 4px;background:transparent;border:0;border-radius:14px;color:var(--muted);font-size:12.5px;box-shadow:none}
+nav button[aria-selected=true]{color:var(--brand);background:var(--brand-soft)}
+
+/* contraseña */
+#gate{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:20px;background:var(--bg)}
+#gate form{width:100%;max-width:380px;background:var(--card);border-radius:24px;padding:26px 22px;box-shadow:var(--sh);display:flex;flex-direction:column;gap:14px}
+#gate .mark{width:48px;height:48px;border-radius:14px}
+#gate .mark svg{width:28px;height:28px}
+#gateErr{min-height:20px;font-size:14px;color:var(--danger);font-weight:500}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="gate" hidden>
+  <form id="gateForm">
+    <div class="mark"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M9 13V9h4M19 9h4v4M23 19v4h-4M13 23H9v-4M9 16h14"/></svg></div>
+    <div><h1 style="font-size:26px;line-height:1.1">Escáner de materiales</h1><p class="muted" style="margin-top:6px">Escribe la contraseña para entrar.</p></div>
+    <label>Contraseña<input type="password" id="pw" autocomplete="current-password" required></label>
+    <p id="gateErr" role="alert"></p>
+    <button class="primary" type="submit">Entrar</button>
+  </form>
+</div>
+
+<main>
+  <div class="bar">
+    <div class="mark"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M9 13V9h4M19 9h4v4M23 19v4h-4M13 23H9v-4M9 16h14"/></svg></div>
+    <b>Escáner de materiales</b>
+    <button id="logout" type="button">Salir</button>
+  </div>
+
+  <div class="panel" id="p-reporte">
+  <header class="hero">
+    <svg class="sheet" viewBox="0 0 150 196" aria-hidden="true"><defs><linearGradient id="tr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5CF2C0" stop-opacity="0"/><stop offset="1" stop-color="#5CF2C0" stop-opacity=".55"/></linearGradient></defs>
+<g transform="rotate(4 75 98)"><rect x="8" y="8" width="134" height="180" rx="10" fill="#fff"/><rect x="20" y="22" width="62" height="7" rx="3.5" fill="#C9D3F5"/><rect x="20" y="36" width="40" height="5" rx="2.5" fill="#E3E8FA"/>
+<rect x="20" y="58" width="26" height="4.5" rx="2.2" fill="#0F1B33" opacity=".78"/><rect x="58" y="58" width="8" height="4.5" rx="2.2" fill="#2447F5" opacity=".8"/><rect x="84" y="58" width="24" height="4.5" rx="2.2" fill="#0F1B33" opacity=".78"/><rect x="120" y="58" width="8" height="4.5" rx="2.2" fill="#2447F5" opacity=".8"/><rect x="20" y="73" width="33" height="4.5" rx="2.2" fill="#0F1B33" opacity=".78"/><rect x="58" y="73" width="13" height="4.5" rx="2.2" fill="#2447F5" opacity=".8"/><rect x="84" y="73" width="27" height="4.5" rx="2.2" fill="#0F1B33" opacity=".78"/><rect x="120" y="73" width="12" height="4.5" rx="2.2" fill="#2447F5" opacity=".8"/><rect x="14" y="83" width="122" height="13" rx="4" fill="#5CF2C0" opacity=".38"/><rect x="20" y="88" width="30" height="4.5" rx="2.2" fill="#0F1B33" opacity=".78"/><rect x="58" y="88" width="11" height="4.5" rx="2.2" fill="#2447F5" opacity=".8"/><rect x="84" y="88" width="30" height="4.5" rx="2.2" fill="#0F1B33" opacity=".78"/><rect x="120" y="88" width="10" height="4.5" rx="2.2" fill="#2447F5" opacity=".8"/><rect x="20" y="103" width="27" height="4.5" rx="2.2" fill="#0F1B33" opacity=".78"/><rect x="58" y="103" width="9" height="4.5" rx="2.2" fill="#2447F5" opacity=".8"/><rect x="84" y="103" width="33" height="4.5" rx="2.2" fill="#0F1B33" opacity=".78"/><rect x="120" y="103" width="8" height="4.5" rx="2.2" fill="#2447F5" opacity=".8"/><rect x="20" y="118" width="34" height="4.5" rx="2.2" fill="#0F1B33" opacity=".78"/><rect x="58" y="118" width="14" height="4.5" rx="2.2" fill="#2447F5" opacity=".8"/><rect x="84" y="118" width="24" height="4.5" rx="2.2" fill="#0F1B33" opacity=".78"/><rect x="120" y="118" width="12" height="4.5" rx="2.2" fill="#2447F5" opacity=".8"/><rect x="14" y="128" width="122" height="13" rx="4" fill="#FFD36B" opacity=".5"/><rect x="20" y="133" width="31" height="4.5" rx="2.2" fill="#0F1B33" opacity=".78"/><rect x="58" y="133" width="12" height="4.5" rx="2.2" fill="#2447F5" opacity=".8"/><rect x="84" y="133" width="27" height="4.5" rx="2.2" fill="#0F1B33" opacity=".78"/><rect x="120" y="133" width="10" height="4.5" rx="2.2" fill="#2447F5" opacity=".8"/><rect x="20" y="148" width="28" height="4.5" rx="2.2" fill="#0F1B33" opacity=".78"/><rect x="58" y="148" width="10" height="4.5" rx="2.2" fill="#2447F5" opacity=".8"/><rect x="84" y="148" width="30" height="4.5" rx="2.2" fill="#0F1B33" opacity=".78"/><rect x="120" y="148" width="8" height="4.5" rx="2.2" fill="#2447F5" opacity=".8"/><rect x="20" y="163" width="35" height="4.5" rx="2.2" fill="#0F1B33" opacity=".78"/><rect x="58" y="163" width="8" height="4.5" rx="2.2" fill="#2447F5" opacity=".8"/><rect x="84" y="163" width="33" height="4.5" rx="2.2" fill="#0F1B33" opacity=".78"/><rect x="120" y="163" width="12" height="4.5" rx="2.2" fill="#2447F5" opacity=".8"/></g>
+<g fill="none" stroke="#5CF2C0" stroke-width="2.4" stroke-linecap="round"><path d="M10 26V12q0-3 3-3h14M123 9h14q3 0 3 3v14M140 170v14q0 3-3 3h-14M27 187H13q-3 0-3-3v-14"/></g>
+<g class="scan"><rect x="4" y="-30" width="142" height="30" fill="url(#tr)"/><rect x="4" y="-1.5" width="142" height="3" rx="1.5" fill="#5CF2C0"/></g></svg>
+    <div class="copy">
+      <h1>Tira la foto del reporte</h1>
+      <p>Yo leo los códigos y tú revisas lo que salió.</p>
+    </div>
+    <div class="acts2">
+      <label class="pick go" id="camLbl"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Tomar foto<input type="file" id="cam" accept="image/*" capture="environment"></label>
+      <label class="pick alt" id="galLbl"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 17l5-5 4 4 3-3 6 6"/><circle cx="9" cy="9" r="1.5"/></svg>Elegir de la galería<input type="file" id="gal" accept="image/*" multiple></label>
+    </div>
+  </header>
+
+  <div class="feed">
+    <div id="thumbs"></div>
+    <p id="status" role="status"></p>
+    <button id="stop" hidden>Detener</button>
+    <div id="dup" hidden>
+      <span>Ojo: una hoja salió igual a otra que ya estaba. Si repetiste la foto, quítala para que no se sume dos veces.</span>
+      <button id="dupDel">Quitar la hoja repetida</button>
+      <button id="dupKeep">Son hojas distintas</button>
+    </div>
+  </div>
+
+  <section>
+    <h2>Detalle, uno por uno</h2>
+    <p class="muted" id="empty">Todavía no hay materiales. Tira una foto, búscalos en Materiales o agrega una fila a mano.</p>
+    <button id="demo">Ver ejemplo con la hoja del 02-11-2026</button>
+    <button id="goSum" hidden>Ver el resumen sumado</button>
+    <button class="warnbtn" id="pend" hidden></button>
+    <div class="item head" id="colhead" hidden><span>Código</span><span>Cantidad</span><span></span></div>
+    <div id="rows"></div>
+    <button id="add">Agregar fila</button>
+  </section>
+
+  <section>
+    <h2>Datos del reporte</h2>
+    <p class="muted">Los cambios aquí se aplican a la última hoja escaneada. Las hojas anteriores guardan sus propios datos.</p>
+    <div class="meta">
+      <label>Fecha<input type="text" id="fecha"></label>
+      <label>Brigada<input type="text" id="brigada"></label>
+      <label>Circuito<input type="text" id="circuito"></label>
+    </div>
+  </section>
+  </div>
+
+  <div class="panel" id="p-resumen" hidden>
+  <h2 class="title">Resumen</h2>
+  <p class="muted" id="sumEmpty">Todavía no hay nada que sumar. Escanea un reporte en la pestaña Reporte.</p>
+  <section id="sumBox" hidden>
+    <h2>Materiales sumados</h2>
+    <p class="muted">Cada código sale una sola vez, con sus cantidades juntas.</p>
+    <div id="sum"></div>
+    <p id="total"></p>
+  </section>
+
+  <section>
+    <button class="primary" id="dl" disabled>Descargar Excel</button>
+    <label>Qué imprimir en el PDF<select id="pdfPart">
+      <option value="ambas">Las dos: detalle y resumen</option>
+      <option value="detalle">Solo el detalle</option>
+      <option value="resumen">Solo el resumen sumado</option>
+    </select></label>
+    <button id="pdf" disabled>Descargar PDF para imprimir</button>
+    <div class="row">
+      <button id="copy" disabled>Copiar lista sumada</button>
+      <button id="clear" disabled>Borrar todo</button>
+    </div>
+    <p id="msg" role="status"></p>
+  </section>
+  </div>
+
+  <div class="panel" id="p-materiales" hidden>
+  <header>
+    <h2 class="title">Materiales</h2>
+    <p class="muted" id="catInfo">Cargando…</p>
+  </header>
+
+  <section>
+    <label>Buscar material (4 números o parte del nombre)<input type="search" id="buscar" autocomplete="off"></label>
+    <p class="muted" id="found" role="status"></p>
+    <div id="results"></div>
+  </section>
+
+  <section class="card-conduce">
+    <h2>Agregar desde un conduce</h2>
+    <p class="muted">Tira la foto de un conduce. Solo se agrega lo que no esté en tu lista.</p>
+    <label class="pick primary" id="catCamLbl"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Foto del conduce<input type="file" id="catCam" accept="image/*" capture="environment"></label>
+    <label class="pick" id="catGalLbl"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 17l5-5 4 4 3-3 6 6"/><circle cx="9" cy="9" r="1.5"/></svg>Elegir conduces de la galería<input type="file" id="catGal" accept="image/*" multiple></label>
+    <p id="catStatus" role="status"></p>
+    <button id="catStop" hidden>Detener</button>
+  </section>
+
+  <div id="listArea">
+    <p id="catMsg" role="status"></p>
+    <section id="preview" hidden>
+      <h2>Para agregar</h2>
+      <p id="previewText"></p>
+      <div id="previewList"></div>
+      <button class="primary" id="saveCat">Guardar en la lista</button>
+      <button id="cancelCat">Cancelar</button>
+    </section>
+  </div>
+
+  <section>
+    <details>
+      <summary><h2>Pegar o subir un listado</h2></summary>
+      <div class="stack">
+        <label>Pega el listado, un material por línea<textarea id="paste" placeholder="Código y descripción, copiados de Excel o de un mensaje"></textarea></label>
+        <button id="readPaste">Leer lo pegado</button>
+        <label class="pick">Elegir archivo (Excel, CSV o texto)<input type="file" id="catFile" accept=".xlsx,.xls,.xlsm,.csv,.tsv,.txt"></label>
+        <button id="delCat" hidden>Borrar toda la lista</button>
+      </div>
+    </details>
+  </section>
+  </div>
+  <nav role="tablist" aria-label="Secciones">
+    <button role="tab" id="tab-reporte" aria-selected="true"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M4 12h16"/></svg><span>Reporte</span></button>
+    <button role="tab" id="tab-resumen" aria-selected="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V11M12 20V4M19 20v-6"/></svg><span id="resLabel">Resumen</span></button>
+    <button role="tab" id="tab-materiales" aria-selected="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg><span>Materiales</span></button>
+  </nav>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const KEY = "escaner-materiales-v1", PKEY = "escaner-materiales-clave";
+let state = { rows: [], meta: { fecha: "", brigada: "", circuito: "" }, sheet: 0 };
+try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && Array.isArray(s.rows)) state = s; } catch (e) {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} };
+let sample = false, ctl = null, busy = false, listing = false, confirmClear = false;
+
+const UNITS = [[/^(m|mt|mts|mtr|mtrs|metro|metros|ml)$/, "mt"], [/^(pie|pies|ft)$/, "pies"], [/^(u|ud|uds|un|und|unds|unid|unidad|unidades|pz|pza|pzas|pieza|piezas)$/, ""], [/^(lb|lbs|libra|libras)$/, "lb"], [/^(kg|kgs|kilo|kilos)$/, "kg"]];
+function amount(v) {
+  const m = String(v).trim().toLowerCase().replace(",", ".").match(/^(\d+(?:\.\d+)?)\s*([a-z]*)\.?$/);
+  if (!m || !(Number(m[1]) > 0)) return null;
+  if (!m[2]) return { n: Number(m[1]), unit: "" };
+  const u = UNITS.find(([re]) => re.test(m[2]));
+  return u ? { n: Number(m[1]), unit: u[1] } : null;
+}
+const qty = v => amount(v)?.n ?? null;
+const unitOf = v => amount(v)?.unit || "";
+const withUnit = (n, u) => u ? `${n} ${u}` : String(n);
+const valid = r => r.codigo.trim() !== "" && qty(r.cantidad) !== null;
+function say(id, text, bad) { $(id).textContent = text; $(id).className = bad ? "err" : ""; }
+
+function el(tag, props) { return Object.assign(document.createElement(tag), props); }
+
+/* ----- búsqueda inteligente ----- */
+let cat = new Map(), bySuffix = new Map(), index = [];
+const norm = v => String(v ?? "").toUpperCase().replace(/\s+/g, "");
+const plain = v => String(v).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+function matches(c) {
+  if (cat.has(c)) return [c];
+  if (/^\d{4,6}$/.test(c)) return (bySuffix.get(c.slice(-4)) || []).filter(x => x.endsWith(c));
+  return [];
+}
+function similar(c) {
+  if (c.length < 4) return [];
+  if (c.includes("?")) {
+    if (!/^[\d?]+$/.test(c) || !/\d/.test(c)) return [];
+    const re = new RegExp((c.length >= 7 ? "^" : "") + c.replace(/\?/g, "\\d") + "$");
+    return index.filter(x => re.test(x[0])).slice(0, 30).map(x => x[0]);
+  }
+  if (c.length < 6) return [];
+  return index.filter(([k]) => k.length === c.length && [...k].filter((ch, i) => ch !== c[i]).length === 1).slice(0, 12).map(x => x[0]);
+}
+function resolve(r) {
+  const written = norm(r.codigo);
+  if (!cat.size) return { code: written, desc: "", estado: "sinlista", opciones: [] };
+  if (!written) return { code: "", desc: "", estado: "vacio", opciones: [] };
+  const m = matches(written);
+  const pick = m.includes(r.elegido) ? r.elegido : m.length === 1 ? m[0] : "";
+  if (pick) return { code: pick, desc: cat.get(pick), estado: "ok", opciones: m };
+  return { code: written, desc: "", estado: m.length ? "varios" : "no", opciones: m.length ? m : similar(written) };
+}
+function reasons(r, x = resolve(r)) {
+  return [r.nota, x.estado === "varios" ? "falta elegir el material" : "", x.estado === "no" ? "no está en la lista" : "",
+    !r.codigo.trim() ? "falta el código" : "", qty(r.cantidad) === null ? "falta la cantidad" : ""].filter(Boolean);
+}
+function summary() {
+  const m = new Map();
+  for (const r of state.rows) {
+    const x = resolve(r);
+    if (!x.code) continue;
+    const e = m.get(x.code) || { code: x.code, desc: x.desc, total: 0, parts: [], units: new Set(), why: new Set() };
+    if (unitOf(r.cantidad)) e.units.add(unitOf(r.cantidad));
+    e.total = +(e.total + (qty(r.cantidad) || 0)).toFixed(3); e.parts.push(qty(r.cantidad) ?? "?");
+    reasons(r, x).forEach(w => e.why.add(w));
+    m.delete(x.code); m.set(x.code, e);
+  }
+  return [...m.values()].map(e => {
+    if (e.units.size > 1) e.why.add("unidades distintas");
+    return { ...e, unit: e.units.size === 1 ? [...e.units][0] : "" };
+  });
+}
+
+function totals() {
+  const n = state.rows.length, list = summary();
+  const sum = state.rows.reduce((a, r) => a + (qty(r.cantidad) || 0), 0);
+  $("total").textContent = n ? `${list.length} ${list.length === 1 ? "material" : "materiales"} en ${n} ${n === 1 ? "fila" : "filas"}, ${+sum.toFixed(3)} en total` : "";
+  $("empty").hidden = n > 0; $("demo").hidden = n > 0 || busy;
+  $("colhead").hidden = !n; $("goSum").hidden = $("sumBox").hidden = !n; $("sumEmpty").hidden = n > 0;
+  $("resLabel").textContent = n ? `Resumen (${list.length})` : "Resumen";
+  const pend = state.rows.filter(r => reasons(r).length).length;
+  $("pend").hidden = !pend;
+  $("pend").textContent = `Filas por revisar: ${pend}. Toca para ir a la primera.`;
+  $("dl").disabled = $("pdf").disabled = $("copy").disabled = $("clear").disabled = !n || busy;
+  $("dup").hidden = busy || !state.rows.some(r => (state.repetidas || []).includes(r.hoja));
+  $("sum").textContent = "";
+  for (const e of list) {
+    const line = el("div", { className: "line" + (e.why.size ? " flag" : "") });
+    line.append(el("span", { className: "code", textContent: e.code }), el("span", { className: "big", textContent: withUnit(e.total, e.unit) }));
+    const extra = [e.desc, e.parts.length > 1 ? `Suma: ${e.parts.join(" + ")} = ${withUnit(e.total, e.unit)}` : "", e.why.size ? "Revisar: " + [...e.why].join(", ") : ""].filter(Boolean);
+    for (const t of extra) line.append(el("small", { textContent: t }));
+    $("sum").append(line);
+  }
+}
+function choices(codes, first, onPick, current) {
+  const s = el("select", {});
+  s.setAttribute("aria-label", first);
+  s.append(el("option", { value: "", textContent: first }));
+  for (const c of codes) s.append(el("option", { value: c, textContent: `${c}  ${cat.get(c)}` }));
+  s.value = current || "";
+  s.onchange = () => s.value && onPick(s.value);
+  return s;
+}
+function fillRow(div, r) {
+  const x = resolve(r), info = div.querySelector(".info");
+  info.textContent = "";
+  if (x.estado === "ok") {
+    const full = el("span", {});
+    full.append(el("b", { textContent: x.code }), x.desc);
+    info.append(full);
+  }
+  if (x.opciones.length > 1 && x.estado !== "no") info.append(choices(x.opciones, `Hay ${x.opciones.length} materiales con ese número. Elige uno`, v => {
+    const w = norm(r.codigo);
+    state.rows.forEach(o => { if (o === r || (norm(o.codigo) === w && !o.elegido)) o.elegido = v; });
+    save(); render();
+  }, x.code));
+  if (x.estado === "no" && norm(r.codigo)) {
+    info.append(el("span", { textContent: "No está en la lista." }));
+    if (x.opciones.length) info.append(choices(x.opciones, "¿Es uno de estos?", v => { r.codigo = v; r.elegido = ""; save(); render(); }));
+  }
+  div.classList.toggle("flag", !!(r.nota || x.estado === "varios" || x.estado === "no"));
+}
+function render() {
+  $("rows").textContent = "";
+  state.rows.forEach((r, i) => {
+    const div = el("div", { className: "item" });
+    const c = el("input", { type: "text", id: "c" + i, inputMode: "numeric", value: r.codigo });
+    const q = el("input", { type: "text", id: "q" + i, inputMode: "decimal", value: r.cantidad });
+    c.setAttribute("aria-label", "Código, fila " + (i + 1));
+    q.setAttribute("aria-label", "Cantidad, fila " + (i + 1));
+    c.oninput = () => { r.codigo = c.value; r.elegido = ""; save(); say("msg", ""); fillRow(div, r); totals(); };
+    q.oninput = () => { r.cantidad = q.value; save(); say("msg", ""); totals(); };
+    const d = el("button", { className: "del", textContent: "✕" });
+    d.setAttribute("aria-label", "Quitar fila " + (i + 1));
+    d.disabled = busy;
+    d.onclick = () => { state.rows.splice(i, 1); save(); render(); };
+    div.append(c, q, d, el("div", { className: "info" }));
+    if (r.nota) {
+      const note = el("div", { className: "note" });
+      const ok = el("button", { textContent: "Está bien" });
+      ok.onclick = () => { r.nota = ""; save(); render(); };
+      note.append(el("span", { textContent: "Revisar: " + r.nota }), ok);
+      div.append(note);
+    }
+    fillRow(div, r);
+    $("rows").append(div);
+  });
+  for (const k of ["fecha", "brigada", "circuito"]) $(k).value = state.meta[k] || "";
+  totals();
+}
+function showTab(name) {
+  for (const t of ["reporte", "resumen", "materiales"]) { $("p-" + t).hidden = t !== name; $("tab-" + t).setAttribute("aria-selected", t === name); }
+  window.scrollTo(0, 0);
+}
+for (const t of ["reporte", "resumen", "materiales"]) $("tab-" + t).onclick = () => showTab(t);
+$("goSum").onclick = () => showTab("resumen");
+$("pend").onclick = () => {
+  const i = state.rows.findIndex(r => reasons(r).length);
+  if (i < 0) return;
+  $("c" + i).scrollIntoView({ block: "center" }); $("c" + i).focus({ preventScroll: true });
+};
+$("dupDel").onclick = () => { state.rows = state.rows.filter(r => !(state.repetidas || []).includes(r.hoja)); state.repetidas = []; save(); render(); say("status", "Hoja repetida quitada."); };
+$("dupKeep").onclick = () => { state.repetidas = []; save(); totals(); };
+for (const k of ["fecha", "brigada", "circuito"]) $(k).oninput = () => {
+  state.meta[k] = $(k).value;
+  state.rows.forEach(r => { if (r.hoja === state.sheet) r[k] = $(k).value; });
+  save();
+};
+const DEMO = [["2390",5],["0740",5],["2184",10],["2205",10],["2284",3],["2283",2,"tercer número remarcado"],["1001769",2,"código con tachadura"],["1002349",2],["0050",2],["1002077",2],["1002294",2],["1000129",30],["1011854",2],["1001021",2],["1002019",4,"un número corregido encima"],["1000164",138]];
+$("demo").onclick = () => {
+  if (state.rows.length || busy) return;
+  state.sheet++;
+  state.meta = { fecha: "02-11-2026", brigada: "IEE-068", circuito: "SPM-01" };
+  state.rows = DEMO.map(([codigo, c, nota = ""]) => ({ codigo, cantidad: String(c), nota, hoja: state.sheet, ...state.meta }));
+  save(); render();
+  say("status", "Ejemplo cargado con la hoja del 02-11-2026. Toca Borrar todo para empezar con tus fotos.");
+};
+$("add").onclick = () => {
+  state.rows.push({ codigo: "", cantidad: "", nota: "", hoja: state.sheet, ...state.meta });
+  save(); render(); $("c" + (state.rows.length - 1)).focus();
+};
+
+/* ----- conexión con el servidor (Netlify) ----- */
+const pass = () => { try { return localStorage.getItem(PKEY) || ""; } catch (e) { return ""; } };
+async function api(path, opts = {}) {
+  let r;
+  try { r = await fetch(path, { ...opts, headers: { ...(opts.headers || {}), "x-app-password": pass() } }); }
+  catch (e) { throw { code: e && e.name === "AbortError" ? "cancelled" : "network" }; }
+  if (r.status === 401) { sample = false; showGate("La contraseña no es correcta."); throw { code: "auth" }; }
+  return r;
+}
+async function readPhoto(kind, imgs, signal) {
+  const r = await api("/api/leer", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ kind, images: imgs }), signal });
+  const j = await r.json().catch(() => null);
+  if (!r.ok) throw { code: (j && j.code) || "server" };
+  return j.data;
+}
+// Comprime la foto en el celular: la hoja completa y dos ampliaciones (mitad de arriba y de abajo).
+async function images(file) {
+  let bmp;
+  try { bmp = await createImageBitmap(file, { imageOrientation: "from-image" }); } catch (e) { throw { code: "image_rejected" }; }
+  const enc = (sy, sh, maxW, q) => {
+    const sc = Math.min(1, maxW / bmp.width);
+    const cv = el("canvas", { width: Math.round(bmp.width * sc), height: Math.round(sh * sc) });
+    cv.getContext("2d").drawImage(bmp, 0, sy, bmp.width, sh, 0, 0, cv.width, cv.height);
+    return new Promise((ok, no) => cv.toBlob(b => b ? ok(b) : no(new Error("canvas")), "image/jpeg", q));
+  };
+  const b64 = b => new Promise((ok, no) => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result).split(",")[1]); fr.onerror = no; fr.readAsDataURL(b); });
+  const h = Math.round(bmp.height * 0.55), y2 = Math.round(bmp.height * 0.45);
+  try {
+    for (const [w, q] of [[1600, 0.85], [1400, 0.8], [1200, 0.75], [1000, 0.7]]) {
+      const blobs = [await enc(0, bmp.height, w, q), await enc(0, h, w, q), await enc(y2, h, w, q)];
+      if (blobs.reduce((a, b) => a + b.size, 0) <= 3.4e6) return await Promise.all(blobs.map(b64));
+    }
+    return [await b64(await enc(0, bmp.height, 1000, 0.7))];
+  } catch (e) { throw { code: "image_rejected" }; } finally { bmp.close && bmp.close(); }
+}
+const ERR = {
+  auth: "La contraseña no es correcta. Vuelve a entrar.",
+  config_pw: "Falta la contraseña en Netlify. Agrega la variable APP_PASSWORD y vuelve a publicar.",
+  config_key: "Falta o no sirve la clave de Gemini. Revisa la variable GEMINI_API_KEY en Netlify.",
+  model: "Gemini no encontró ese modelo. Revisa la variable GEMINI_MODEL en Netlify.",
+  rate_limited: "Gemini llegó al límite de uso por ahora. Espera un minuto y vuelve a elegir la foto. Si sigue, prueba más tarde o mañana. No voy a reintentar solo.",
+  busy: "Gemini está ocupado. Espera un momento y vuelve a elegir la foto.",
+  timeout: "Gemini tardó demasiado. Vuelve a elegir la foto.",
+  network: "No hay conexión con el servidor. Revisa tu internet y vuelve a elegir la foto.",
+  server: "El servidor falló. Vuelve a elegir la foto en un momento.",
+  image_rejected: "Esa imagen no se pudo leer. Usa una foto JPG o PNG.",
+  invalid_json: "No se pudo entender la lectura. Vuelve a elegir la foto.",
+  refused: "No se pudo leer esa foto. Prueba con otra.",
+  cancelled: "Lectura detenida."
+};
+function setBusy(b) {
+  busy = b;
+  for (const id of ["cam", "gal", "add", "catCam", "catGal"]) $(id).disabled = b || (id !== "add" && !sample);
+  for (const id of ["camLbl", "galLbl", "catCamLbl", "catGalLbl"]) $(id).classList.toggle("off", b || !sample);
+  document.body.classList.toggle("scanning", b);
+  $("stop").hidden = !b || listing; $("catStop").hidden = !b || !listing; render();
+}
+function sameAsAnother(id) {
+  const keys = h => state.rows.filter(r => r.hoja === h).map(r => norm(r.codigo) + "|" + qty(r.cantidad));
+  const mine = keys(id);
+  return [...new Set(state.rows.map(r => r.hoja))].some(h => {
+    if (h === id) return false;
+    const other = keys(h), size = Math.max(mine.length, other.length);
+    let same = 0;
+    for (const k of mine) { const i = other.indexOf(k); if (i >= 0) { same++; other.splice(i, 1); } }
+    return size >= 3 && same / size >= 0.8;
+  });
+}
+async function scan(files) {
+  if (!files.length || busy || !sample) return;
+  $("thumbs").textContent = ""; say("msg", "");
+  setBusy(true);
+  let done = 0, added = 0;
+  try {
+    for (const f of files) {
+      const img = el("img", { src: URL.createObjectURL(f), alt: "Foto elegida" });
+      $("thumbs").append(img);
+      say("status", `Leyendo foto ${done + 1} de ${files.length}… puede tardar un minuto.`);
+      ctl = new AbortController();
+      const data = await readPhoto("hoja", await images(f), ctl.signal);
+      const filas = data && Array.isArray(data.filas) ? data.filas.filter(x => x && typeof x === "object") : [];
+      done++;
+      if (!filas.length) continue;
+      const meta = {};
+      for (const k of ["fecha", "brigada", "circuito"]) meta[k] = String(data[k] ?? "");
+      state.sheet++; state.meta = meta;
+      for (const x of filas) {
+        const codigo = String(x.codigo ?? "").trim(), cantidad = String(x.cantidad ?? "").trim();
+        let nota = String(x.duda ?? "").trim();
+        if (!nota && !/^\d+$/.test(codigo)) nota = "el código no se lee completo";
+        if (!nota && qty(cantidad) === null) nota = "falta la cantidad";
+        state.rows.push({ codigo, cantidad, nota, hoja: state.sheet, ...meta });
+        added++;
+      }
+      if (sameAsAnother(state.sheet)) state.repetidas = [...(state.repetidas || []), state.sheet];
+      save(); render();
+    }
+    say("status", added ? `Listo: ${added} filas leídas. Compáralas con la hoja antes de descargar.` : "No encontré códigos. Tira la foto de frente, con buena luz y la hoja completa.", !added);
+  } catch (e) {
+    say("status", ERR[e && e.code] || "Falló la lectura. Revisa tu conexión y vuelve a elegir la foto.", true);
+  } finally { setBusy(false); }
+}
+for (const id of ["cam", "gal"]) $(id).onchange = e => { const f = [...e.target.files]; e.target.value = ""; scan(f); };
+$("stop").onclick = () => ctl && ctl.abort();
+
+function positions() {
+  const sheets = new Map();
+  return state.rows.map(r => {
+    const s = sheets.get(r.hoja) || { hoja: sheets.size + 1, n: 0 };
+    sheets.set(r.hoja, s);
+    return { hoja: s.hoja, n: ++s.n };
+  });
+}
+function workbook() {
+  const text = v => ({ t: "s", v: String(v ?? ""), z: "@" });
+  const rows = state.rows, last = rows.length + 1, list = summary();
+  const pos = positions();
+  const a = [["Hoja", "N.º", "Código", "Código escrito", "Descripción", "Cantidad", "Unidad", "Fecha", "Brigada", "Circuito", "Revisar"]];
+  rows.forEach((r, i) => { const x = resolve(r); a.push([pos[i].hoja, pos[i].n, text(x.code), text(r.codigo.trim()), text(x.desc), qty(r.cantidad), text(unitOf(r.cantidad)), text(r.fecha), text(r.brigada), text(r.circuito), reasons(r, x).join(", ")]); });
+  const ws = XLSX.utils.aoa_to_sheet(a);
+  ws["!cols"] = [7, 6, 14, 15, 45, 11, 9, 13, 14, 12, 40].map(wch => ({ wch }));
+  ws["!autofilter"] = { ref: "A1:K" + last };
+  const b = [["Código", "Descripción", "Cantidad total", "Unidad", "Revisar"]];
+  let all = 0;
+  list.forEach((e, n) => {
+    b.push([text(e.code), text(e.desc), { t: "n", v: e.total, f: `SUMPRODUCT((Detalle!$C$2:$C$${last}=A${n + 2})*Detalle!$F$2:$F$${last})` }, text(e.unit), [...e.why].join(", ")]);
+    all += e.total;
+  });
+  b.push(["", "TOTAL", { t: "n", v: +all.toFixed(3), f: `SUM(C2:C${list.length + 1})` }]);
+  const rs = XLSX.utils.aoa_to_sheet(b);
+  rs["!cols"] = [14, 50, 16, 9, 40].map(wch => ({ wch }));
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, "Detalle");
+  XLSX.utils.book_append_sheet(wb, rs, "Sumado");
+  return wb;
+}
+function pdfData() {
+  const doc = new window.jspdf.jsPDF({ unit: "mm", format: "letter" });
+  // las fuentes del PDF solo admiten caracteres latinos
+  const clean = v => String(v).replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/[–—]/g, "-").replace(/[^\x20-\xff]/g, "?");
+  const uniq = k => [...new Set(state.rows.map(r => r[k]).filter(Boolean))].join(", ");
+  doc.setFontSize(16); doc.text("Reporte de materiales", 14, 16);
+  doc.setFontSize(10);
+  const head = [["Fecha", "fecha"], ["Brigada", "brigada"], ["Circuito", "circuito"]].filter(([, k]) => uniq(k)).map(([t, k]) => `${t}: ${uniq(k)}`);
+  const lines = head.flatMap(t => doc.splitTextToSize(clean(t), 188));
+  lines.forEach((t, i) => doc.text(t, 14, 23 + i * 5));
+  const list = summary(), flagged = list.some(e => e.why.size);
+  const all = +list.reduce((s, e) => s + e.total, 0).toFixed(3);
+  const common = {
+    theme: "grid", styles: { fontSize: 9, cellPadding: 1.8, overflow: "linebreak" },
+    headStyles: { fillColor: [36, 71, 245] }, footStyles: { fillColor: [230, 234, 242], textColor: 20 },
+    margin: { bottom: 14 }
+  };
+  const widths = { 0: { cellWidth: 27 }, 2: { cellWidth: 20, halign: "right" }, ...(flagged ? { 3: { cellWidth: 42 } } : {}) };
+  const cols = ["Código", "Descripción", "Cantidad", ...(flagged ? ["Revisar"] : [])];
+  const part = $("pdfPart").value;
+  let y = 25 + lines.length * 5;
+  if (part !== "resumen") {
+  doc.setFontSize(12); doc.text("Detalle, uno por uno", 14, y);
+  const pos = positions(), many = pos.some(p => p.hoja > 1);
+  const written = state.rows.some(r => norm(r.codigo) !== resolve(r).code);
+  const heads = [many ? "Hoja-N.º" : "N.º", "Código", ...(written ? ["Escrito"] : []), "Descripción", "Cantidad", ...(flagged ? ["Revisar"] : [])];
+  const sizes = { "Hoja-N.º": 18, "N.º": 12, "Código": 27, "Escrito": 19, "Cantidad": 20, "Revisar": 38 };
+  doc.autoTable({ ...common, startY: y + 3, head: [heads],
+    columnStyles: Object.fromEntries(heads.map((h, i) => [i, sizes[h] ? { cellWidth: sizes[h], ...(h === "Cantidad" ? { halign: "right" } : {}) } : {}])),
+    body: state.rows.map((r, i) => { const x = resolve(r); return [many ? `${pos[i].hoja}-${pos[i].n}` : String(pos[i].n), x.code, ...(written ? [clean(r.codigo.trim())] : []), clean(x.desc), qty(r.cantidad) === null ? clean(r.cantidad) : withUnit(qty(r.cantidad), unitOf(r.cantidad)), ...(flagged ? [clean(reasons(r, x).join(", "))] : [])]; }) });
+  }
+  if (part !== "detalle") {
+  if (part === "ambas") { doc.addPage(); y = 18; }
+  doc.setFontSize(12); doc.text("Resumen sumado", 14, y);
+  doc.autoTable({ ...common, startY: y + 3, head: [cols], columnStyles: widths, showFoot: "lastPage",
+    body: list.map(e => [e.code, clean(e.desc), withUnit(e.total, e.unit), ...(flagged ? [clean([...e.why].join(", "))] : [])]),
+    foot: [["", "TOTAL", { content: String(all), styles: { halign: "right" } }, ...(flagged ? [""] : [])]] });
+  }
+  const pages = doc.getNumberOfPages();
+  for (let i = 1; i <= pages; i++) { doc.setPage(i); doc.setFontSize(8); doc.text(`Página ${i} de ${pages}`, 14, 272); }
+  return doc.output("arraybuffer");
+}
+function ready() {
+  const i = state.rows.findIndex(r => !valid(r));
+  if (i < 0) return true;
+  showTab("reporte");
+  const field = $((state.rows[i].codigo.trim() ? "q" : "c") + i);
+  field.parentElement.querySelector(".info").append(el("span", { textContent: "Falta un código o una cantidad mayor que 0. Corrígelo para descargar." }));
+  field.parentElement.classList.add("flag");
+  field.scrollIntoView({ block: "center" }); field.focus({ preventScroll: true });
+  return false;
+}
+async function download(ext, library, build, label, suffix = "") {
+  if (!ready()) return;
+  if (!library()) return say("msg", `No cargó el creador de ${label}. Recarga la página o usa Copiar lista sumada.`, true);
+  const pend = state.rows.filter(r => reasons(r).length).length;
+  try {
+    const data = build();
+    const tag = (state.meta.fecha || "reporte").replace(/[^\w-]+/g, "-");
+    const type = ext === "pdf" ? "application/pdf" : "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+    const a = el("a", { href: URL.createObjectURL(new Blob([data], { type })), download: `Materiales_${tag}${suffix}.${ext}` });
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    say("msg", `${label} descargado.` + (pend ? ` Filas pendientes de revisar: ${pend}.` : ""));
+  } catch (e) {
+    say("msg", "No se pudo descargar. Intenta de nuevo o usa Copiar lista sumada.", true);
+  }
+}
+try { const v = localStorage.getItem(KEY + "-pdf"); if (["ambas", "detalle", "resumen"].includes(v)) $("pdfPart").value = v; } catch (e) {}
+$("pdfPart").onchange = () => { try { localStorage.setItem(KEY + "-pdf", $("pdfPart").value); } catch (e) {} };
+$("dl").onclick = () => download("xlsx", () => window.XLSX, () => XLSX.write(workbook(), { bookType: "xlsx", type: "array" }), "Excel");
+$("pdf").onclick = () => download("pdf", () => window.jspdf && window.jspdf.jsPDF.API.autoTable, pdfData, "PDF", $("pdfPart").value === "ambas" ? "" : "_" + $("pdfPart").value);
+$("copy").onclick = async () => {
+  if (!ready()) return;
+  // ="0050" mantiene los ceros al pegar en Excel
+  const t = "Código\tDescripción\tCantidad\tUnidad\n" + summary().map(e => `="${e.code.replace(/"/g, "")}"\t${e.desc}\t${e.total}\t${e.unit}`).join("\n");
+  try { await navigator.clipboard.writeText(t); say("msg", "Lista sumada copiada. Pégala en Excel."); }
+  catch (e) { say("msg", "No se pudo copiar en esta aplicación. Usa Descargar Excel.", true); }
+};
+$("clear").onclick = () => {
+  if (!confirmClear) {
+    confirmClear = true; $("clear").textContent = "Toca otra vez para borrar";
+    setTimeout(() => { confirmClear = false; $("clear").textContent = "Borrar todo"; }, 4000);
+    return;
+  }
+  confirmClear = false; $("clear").textContent = "Borrar todo";
+  state = { rows: [], meta: { fecha: "", brigada: "", circuito: "" }, sheet: 0 };
+  $("thumbs").textContent = ""; say("status", ""); say("msg", ""); save(); render();
+};
+
+/* ----- lista de materiales ----- */
+const CKEY = "escaner-materiales-lista-v1";
+let catState = "cargando", pending = [], ignored = new Set(), saving = false, confirmDel = false;
+function setCatalog(entries) {
+  cat = new Map(entries);
+  index = [...cat].map(([c, d]) => [c, d, plain(d)]);
+  bySuffix = new Map();
+  for (const [c] of index) if (/^\d{4,}$/.test(c)) { const k = c.slice(-4); if (!bySuffix.has(k)) bySuffix.set(k, []); bySuffix.get(k).push(c); }
+  try { localStorage.setItem(CKEY, pack([...cat])); } catch (e) {}
+  render(); search(); catUI();
+}
+const pack = entries => entries.map(([c, d]) => c + "\t" + d).join("\n");
+const unpack = text => text.split("\n").filter(Boolean).map(l => { const i = l.indexOf("\t"); return [l.slice(0, i), l.slice(i + 1)]; });
+function catUI() {
+  const n = cat.size;
+  $("catInfo").textContent = n ? `${n} materiales guardados` + (catState === "local" ? " (copia de este equipo, sin conexión)" : "") : catState === "cargando" ? "Cargando…" : "Tu lista está vacía.";
+  $("saveCat").disabled = saving || (catState !== "listo" && catState !== "local");
+  $("delCat").disabled = saving; $("delCat").hidden = !n;
+}
+
+const CODE = /^(?:[A-Z]{1,4}-?)?\d{4,14}$/i;
+function fromLine(line) {
+  const t = line.trim();
+  let m = t.match(/^((?:[A-Z]{1,4}-?)?\d{4,14})(?![\w])[\s\-–—:;,|.)=]*(.*)$/i);
+  if (m) return [m[1], m[2]];
+  m = t.match(/^(.*?[^\d\s].*?)[\s\-–—:;,|(=]+((?:[A-Z]{1,4}-?)?\d{5,14})\)?$/i);
+  if (m) return [m[2], m[1]];
+  m = t.match(/^(.*?)\b(\d{6,14})\b(.*)$/);
+  return m ? [m[2], m[3] || m[1]] : null;
+}
+function fromCells(cells, cols) {
+  const v = cells.map(c => String(c ?? "").trim());
+  if (cols) {
+    if (CODE.test(v[cols.code] || "")) return [v[cols.code], v[cols.desc] || ""];
+    const only = v.filter(Boolean);
+    return only.length === 1 ? fromLine(only[0]) : null;
+  }
+  const codes = v.filter(c => CODE.test(c)).sort((a, b) => b.length - a.length);
+  if (codes.length) {
+    const letters = s => (s.match(/\p{L}/gu) || []).length;
+    const desc = v.filter(c => c !== codes[0]).sort((a, b) => letters(b) - letters(a))[0] || "";
+    return [codes[0], desc];
+  }
+  return fromLine(v.filter(Boolean).join(" "));
+}
+function header(cells) {
+  const h = cells.map(c => plain(c ?? ""));
+  const desc = h.findIndex(c => /desc|nombre|texto|detalle/.test(c));
+  let code = h.findIndex((c, i) => i !== desc && /cod|sku/.test(c));
+  if (code < 0) code = h.findIndex((c, i) => i !== desc && /material|articulo/.test(c));
+  return desc >= 0 && code >= 0 ? { code, desc } : null;
+}
+function collect(table, out) {
+  let cols = null;
+  table.forEach(cells => {
+    if (!cells.some(c => String(c ?? "").trim())) return;
+    if (!cols && !cells.some(c => CODE.test(String(c ?? "").trim()))) { const h = header(cells); if (h) { cols = h; return; } }
+    const found = fromCells(cells, cols);
+    const desc = found && found[1].replace(/\s+/g, " ").replace(/^["'\s]+|["'\s]+$/g, "");
+    if (found && desc) out.items.set(norm(found[0]), desc.slice(0, 200));
+    else if (out.bad++ < 3) out.samples.push(cells.join(" ").trim().slice(0, 80));
+  });
+}
+function splitCSV(line, sep) {
+  const out = []; let cur = "", quoted = false;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (quoted) { if (ch === '"') { if (line[i + 1] === '"') { cur += '"'; i++; } else quoted = false; } else cur += ch; }
+    else if (ch === '"' && !cur) quoted = true;
+    else if (ch === sep) { out.push(cur); cur = ""; }
+    else cur += ch;
+  }
+  out.push(cur); return out;
+}
+function textTable(text, csv) {
+  const lines = text.split(/\r?\n/);
+  const first = lines.slice(0, 20).join("\n");
+  const sep = first.includes("\t") ? "\t" : first.includes(";") ? ";" : csv ? "," : null;
+  return lines.map(l => sep ? splitCSV(l, sep) : [l]);
+}
+function sheetTable(ws) {
+  if (!ws["!ref"]) return [];
+  const range = XLSX.utils.decode_range(ws["!ref"]), table = [];
+  for (let r = range.s.r; r <= range.e.r; r++) {
+    const row = [];
+    for (let c = range.s.c; c <= range.e.c; c++) {
+      const x = ws[XLSX.utils.encode_cell({ r, c })];
+      row.push(!x ? "" : x.t === "n" && Number.isInteger(x.v) ? (/^\d+$/.test(x.w || "") ? x.w : String(x.v)) : String(x.v ?? ""));
+    }
+    table.push(row);
+  }
+  return table;
+}
+function listReady() {
+  if (catState === "listo" || catState === "local") return true;
+  say("catMsg", "Espera un momento, tu lista guardada todavía está cargando.", true);
+  return false;
+}
+function addFound(found) {
+  for (const [code, desc] of found) {
+    if (matches(code).length) { ignored.add(code); continue; }
+    const same = pending.find(p => p.code === code);
+    if (!same) pending.push({ code, desc }); else if (!same.desc) same.desc = desc;
+  }
+  showPreview();
+}
+function showPreview() {
+  const n = pending.length;
+  $("preview").hidden = !n && !ignored.size;
+  $("previewList").textContent = "";
+  $("previewText").textContent = (n ? `Materiales nuevos: ${n}.` : "No hay nada nuevo.") + (ignored.size ? ` Ya estaban en tu lista y se ignoran: ${ignored.size}.` : "") + (n && n <= 60 ? " Compáralos con la hoja antes de guardar." : "");
+  $("saveCat").hidden = !n; $("cancelCat").textContent = n ? "Cancelar" : "Cerrar";
+  if (n > 60) {
+    for (const p of pending.slice(0, 5)) $("previewList").append(el("div", { textContent: `${p.code}  ${p.desc}` }));
+    $("previewList").append(el("div", { textContent: `y ${n - 5} más` }));
+  } else pending.forEach((p, i) => {
+    const box = el("div", { className: "new" + (CODE.test(p.code) && p.desc ? "" : " flag") });
+    const c = el("input", { type: "text", value: p.code }), d = el("input", { type: "text", className: "name", value: p.desc, placeholder: "Falta la descripción" });
+    const x = el("button", { className: "del", textContent: "✕" });
+    c.setAttribute("aria-label", "Código nuevo " + (i + 1)); d.setAttribute("aria-label", "Descripción nueva " + (i + 1)); x.setAttribute("aria-label", "No agregar el material " + (i + 1));
+    c.oninput = () => p.code = norm(c.value);
+    d.oninput = () => p.desc = d.value.trim();
+    x.onclick = () => { pending.splice(i, 1); showPreview(); };
+    box.append(c, x, d);
+    $("previewList").append(box);
+  });
+  catUI();
+}
+function closePreview() { pending = []; ignored = new Set(); $("preview").hidden = true; }
+function preview(out) {
+  if (!out.items.size) return say("catMsg", "No encontré códigos con descripción. Cada línea necesita un código de 4 números o más y su nombre.", true);
+  say("catMsg", out.bad ? `Líneas que no entendí: ${out.bad}. Por ejemplo: ${out.samples.join(" | ")}` : "");
+  addFound(out.items);
+  $("listArea").scrollIntoView();
+}
+
+async function scanList(files) {
+  if (!files.length || busy || !sample || !listReady()) return;
+  listing = true; setBusy(true); say("catMsg", "");
+  let done = 0, total = 0;
+  try {
+    for (const f of files) {
+      say("catStatus", `Leyendo conduce ${done + 1} de ${files.length}… puede tardar un minuto.`);
+      ctl = new AbortController();
+      const data = await readPhoto("conduce", await images(f), ctl.signal);
+      const found = new Map();
+      for (const x of data && Array.isArray(data.materiales) ? data.materiales : []) {
+        const code = norm(x && x.codigo), desc = String((x && x.descripcion) ?? "").replace(/\s+/g, " ").trim().slice(0, 200);
+        if (/\d/.test(code) && !found.get(code)) found.set(code, desc);
+      }
+      done++; total += found.size;
+      if (found.size) addFound(found);
+    }
+    say("catStatus", total ? "Foto leída." : "No encontré materiales. Tira la foto con buena luz y la tabla completa.", !total);
+    if (total) $("listArea").scrollIntoView();
+  } catch (e) {
+    say("catStatus", ERR[e && e.code] || "Falló la lectura. Revisa tu conexión y vuelve a elegir la foto.", true);
+  } finally { listing = false; setBusy(false); }
+}
+for (const id of ["catCam", "catGal"]) $(id).onchange = e => { const f = [...e.target.files]; e.target.value = ""; scanList(f); };
+$("catStop").onclick = () => ctl && ctl.abort();
+$("cancelCat").onclick = () => { closePreview(); say("catMsg", ""); say("catStatus", ""); };
+const blank = () => ({ items: new Map(), bad: 0, samples: [] });
+$("readPaste").onclick = () => { if (!listReady()) return; const out = blank(); collect(textTable($("paste").value, false), out); preview(out); };
+$("catFile").onchange = async e => {
+  const f = e.target.files[0]; e.target.value = "";
+  if (!f || !listReady()) return;
+  say("catMsg", "Leyendo el archivo…");
+  try {
+    const buf = await f.arrayBuffer(), out = blank();
+    if (/\.xls[xm]?$/i.test(f.name)) {
+      if (!window.XLSX) throw new Error("xlsx");
+      const wb = XLSX.read(buf, { type: "array" });
+      wb.SheetNames.forEach(n => collect(sheetTable(wb.Sheets[n]), out));
+    } else {
+      let text;
+      try { text = new TextDecoder("utf-8", { fatal: true }).decode(buf); } catch (_) { text = new TextDecoder("windows-1252").decode(buf); }
+      collect(textTable(text, /\.csv$/i.test(f.name)), out);
+    }
+    preview(out);
+  } catch (_) { say("catMsg", "No pude abrir ese archivo. Prueba copiando las columnas y pegándolas.", true); }
+};
+// Guarda la lista completa en el servidor (Netlify Blobs) para verla desde cualquier equipo.
+async function store(entries) {
+  const r = await api("/api/lista", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ text: pack(entries) }) });
+  if (!r.ok) { const j = await r.json().catch(() => null); throw { code: (j && j.code) || "server" }; }
+  catState = "listo";
+  setCatalog(entries);
+}
+async function changeList(entries, done) {
+  saving = true; catUI(); say("catMsg", "Guardando…");
+  try { await store(entries); say("catMsg", done); return true; }
+  catch (e) {
+    say("catMsg", e && e.code === "auth" ? ERR.auth : e && e.code === "too_big" ? "La lista es demasiado grande para guardarla." : "No se pudo guardar. Revisa tu conexión e intenta de nuevo.", true);
+    return false;
+  } finally { saving = false; catUI(); }
+}
+$("saveCat").onclick = async () => {
+  if (!pending.length || !listReady()) return;
+  const bad = pending.findIndex(p => !CODE.test(p.code) || !p.desc);
+  if (bad >= 0) return say("catMsg", `Revisa el material nuevo ${bad + 1} (${pending[bad].code}): necesita un código completo y su descripción.`, true);
+  const merged = new Map(cat);
+  let added = 0;
+  for (const p of pending) if (!matches(p.code).length && !merged.has(p.code)) { merged.set(p.code, p.desc); added++; }
+  if (!added) { closePreview(); return say("catMsg", "No había nada nuevo que agregar."); }
+  if (await changeList([...merged], `Agregados: ${added}. Tu lista tiene ${merged.size} materiales.`)) { closePreview(); $("paste").value = ""; say("catStatus", ""); }
+};
+$("delCat").onclick = async () => {
+  if (!confirmDel) {
+    confirmDel = true; $("delCat").textContent = "Toca otra vez para borrar la lista";
+    setTimeout(() => { confirmDel = false; $("delCat").textContent = "Borrar toda la lista"; }, 4000);
+    return;
+  }
+  confirmDel = false; $("delCat").textContent = "Borrar toda la lista";
+  closePreview();
+  await changeList([], "Lista borrada.");
+};
+
+function search() {
+  const words = plain($("buscar").value).split(/\s+/).filter(Boolean);
+  $("results").textContent = "";
+  if (!words.length) { $("found").textContent = cat.size ? "" : "Primero carga la lista de materiales."; return; }
+  const rank = c => words.some(w => c.endsWith(w.toUpperCase())) ? 0 : words.some(w => c.startsWith(w.toUpperCase())) ? 1 : 2;
+  const hits = index.filter(([c, , d]) => words.every(w => c.toLowerCase().includes(w) || d.includes(w))).sort((a, b) => rank(a[0]) - rank(b[0]));
+  $("found").textContent = !cat.size ? "Primero carga la lista de materiales." : !hits.length ? "No encontré ese material." : hits.length > 20 ? `${hits.length} resultados. Se muestran 20; escribe algo más.` : `${hits.length} resultados`;
+  for (const [c, d] of hits.slice(0, 20)) $("results").append(editing && editing.old === c ? editor() : hit(c, d));
+}
+let editing = null;
+function hit(c, d) {
+  const box = el("div", { className: "hit" });
+  const n = el("input", { type: "text", inputMode: "decimal", placeholder: "Cant." });
+  n.setAttribute("aria-label", "Cantidad para " + c);
+  const b = el("button", { className: "primary", textContent: "Al reporte" });
+  b.onclick = () => {
+    if (busy) return;
+    if (qty(n.value) === null) { n.focus(); $("found").textContent = "Pon la cantidad antes de agregar."; return; }
+    state.rows.push({ codigo: c, cantidad: n.value.trim(), nota: "", hoja: state.sheet, ...state.meta });
+    save(); render(); $("found").textContent = `Agregado al reporte: ${c}, cantidad ${n.value.trim()}.`; n.value = "";
+  };
+  const acts = el("div", { className: "acts" });
+  const change = el("button", { textContent: "Editar" }), drop = el("button", { textContent: "Quitar de la lista" });
+  change.onclick = () => { editing = { old: c, code: c, desc: d }; search(); };
+  let sure = false;
+  drop.onclick = async () => {
+    if (!sure) {
+      sure = true; drop.textContent = "Toca otra vez para quitar"; drop.className = "sure";
+      setTimeout(() => { sure = false; drop.textContent = "Quitar de la lista"; drop.className = ""; }, 4000);
+      return;
+    }
+    await editList([...cat].filter(([k]) => k !== c), `Quitado de la lista: ${c}.`);
+  };
+  acts.append(change, drop);
+  const what = el("div", { className: "what" });
+  what.append(el("div", { className: "code", textContent: c }), d);
+  box.append(what, n, b, acts);
+  return box;
+}
+function editor() {
+  const box = el("div", { className: "edit" });
+  const c = el("input", { type: "text", id: "editCode", value: editing.code });
+  const d = el("input", { type: "text", id: "editDesc", value: editing.desc });
+  c.oninput = () => editing.code = c.value;
+  d.oninput = () => editing.desc = d.value;
+  const l1 = el("label", { textContent: "Código" }), l2 = el("label", { textContent: "Descripción" });
+  l1.append(c); l2.append(d);
+  const ok = el("button", { className: "primary", textContent: "Guardar cambios" }), no = el("button", { textContent: "Cancelar" });
+  ok.onclick = async () => {
+    const { old } = editing, code = norm(editing.code), desc = editing.desc.replace(/\s+/g, " ").trim().slice(0, 200);
+    if (!CODE.test(code) || !desc) { $("found").textContent = "Pon un código de 4 números o más y su descripción."; return; }
+    if (code !== old && cat.has(code)) { $("found").textContent = `El código ${code} ya está en tu lista.`; return; }
+    const entries = [...cat].map(e => e[0] === old ? [code, desc] : e);
+    const kept = editing; editing = null;
+    if (!await editList(entries, `Cambios guardados: ${code}.`)) { editing = kept; search(); $("found").textContent = $("catMsg").textContent; }
+  };
+  no.onclick = () => { editing = null; search(); };
+  box.append(l1, l2, ok, no);
+  return box;
+}
+async function editList(entries, done) {
+  if (saving || !listReady()) { $("found").textContent = "Espera un momento e intenta de nuevo."; return false; }
+  const ok = await changeList(entries, done);
+  const text = $("catMsg").textContent;
+  if (ok) say("catMsg", "");
+  search(); $("found").textContent = text;
+  return ok;
+}
+$("buscar").oninput = search;
+
+/* ----- entrada con contraseña y arranque ----- */
+function showGate(msg) { $("gate").hidden = false; $("gateErr").textContent = msg || ""; $("pw").value = ""; setBusy(false); setTimeout(() => $("pw").focus(), 50); }
+function unlock() { $("gate").hidden = true; sample = true; say("status", ""); say("catStatus", ""); setBusy(false); }
+async function startCatalog() {
+  try {
+    const r = await api("/api/lista");
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw { code: j.code || "server" };
+    unlock();
+    if (j.exists) { catState = "listo"; setCatalog(unpack(j.text || "")); return; }
+    // Primera vez: se importa lista-materiales.csv y se guarda en el servidor.
+    let items = null;
+    try { const t = await (await fetch("/lista-materiales.csv")).text(); const out = blank(); collect(textTable(t, true), out); if (out.items.size) items = [...out.items]; } catch (e) {}
+    catState = "listo";
+    if (!items) { catUI(); return; }
+    say("catMsg", "Cargando tu lista inicial…");
+    try { await store(items); say("catMsg", `Lista inicial cargada: ${items.length} materiales.`); }
+    catch (e) { catState = "local"; setCatalog(items); say("catMsg", "Se leyó la lista pero no se pudo guardar en el servidor. Recarga la página.", true); }
+  } catch (e) {
+    if (e && e.code === "auth") return;
+    if (e && e.code === "config_pw") { showGate(ERR.config_pw); return; }
+    unlock();
+    catState = cat.size ? "local" : "error";
+    say("catMsg", ERR[e && e.code] || "No se pudo abrir la lista guardada. Recarga la página.", true);
+    catUI();
+  }
+}
+async function refreshList() {
+  if (!sample || saving || editing || pending.length || catState !== "listo") return;
+  try {
+    const r = await api("/api/lista"); if (!r.ok) return;
+    const j = await r.json();
+    if (j.exists && j.text !== pack([...cat])) setCatalog(unpack(j.text));
+  } catch (e) {}
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden) refreshList(); });
+$("gateForm").onsubmit = e => {
+  e.preventDefault();
+  try { localStorage.setItem(PKEY, $("pw").value); } catch (_) {}
+  $("gateErr").textContent = "Entrando…";
+  startCatalog();
+};
+$("logout").onclick = () => { try { localStorage.removeItem(PKEY); } catch (e) {} showGate(""); };
+
+try { const t = localStorage.getItem(CKEY); if (t) { const c = unpack(t); setTimeout(() => { if (!cat.size && catState !== "listo") setCatalog(c); }); } } catch (e) {}
+setBusy(false); catUI(); search();
+if (pass()) startCatalog(); else showGate("");
+</script>
+</body>
+</html>
