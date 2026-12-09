@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#F2F4F8">
+<meta name="theme-color" content="#FFFFFF">
 <title>Escáner de materiales</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%232447F5'/%3E%3Cpath d='M9 13V9h4M19 9h4v4M23 19v4h-4M13 23H9v-4M9 16h14' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%230A0A0A'/%3E%3Cpath d='M9 13V9h4M19 9h4v4M23 19v4h-4M13 23H9v-4M9 16h14' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400..800&display=swap">
 <style>
 /* Diseño claro y profesional: fondo gris azulado, tarjetas blancas, azul como único color de acción, menta solo en el escáner. */
 :root{color-scheme:light;--bg:#F2F4F8;--card:#fff;--field:#F5F7FB;--ink:#0F1B33;--muted:#566176;--line:#E1E6EF;--brand:#2447F5;--brand-dark:#1A2FB8;--brand-soft:#E9EDFF;--mint:#5CF2C0;--warn-bg:#FFF4D6;--warn-line:#E8B93C;--warn:#7A4A00;--danger:#C62828;--ok:#0B7A55;
@@ -144,6 +144,33 @@ nav button[aria-selected=true]{color:var(--brand);background:var(--brand-soft)}
 #gate .mark svg{width:28px;height:28px}
 #gateErr{min-height:20px;font-size:14px;color:var(--danger);font-weight:500}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+<style id="skin">
+:root{--bg:#fff;--card:#F4F4F5;--field:#fff;--ink:#0A0A0A;--muted:#5C5C63;--line:#E2E2E6;--brand:#0A0A0A;--brand-dark:#2A2A2E;--brand-soft:#ECECEE;--font:"Montserrat",system-ui,sans-serif;--sh:none}
+body{font-size:15px}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,summary:focus-visible,.pick:focus-within{outline-color:#0A0A0A}
+.bar{background:rgba(255,255,255,.92)}
+.mark{background:#0A0A0A}.mark svg{stroke:#C6F432}
+button,.pick{border-radius:999px}
+.primary{color:#fff}
+.hero{background:transparent;color:var(--ink);box-shadow:none;border-radius:0;padding:6px 0 0;min-height:0;gap:22px}
+.hero .copy{max-width:100%}
+.hero h1{font-size:34px;line-height:1.05;font-weight:800;letter-spacing:-.04em;max-width:7ch}
+.hero p{color:var(--muted);max-width:19ch}
+.hero .acts2{margin-top:44px}
+.hero .pick.go{background:#0A0A0A;color:#fff}
+.hero .pick.go:hover{background:#2A2A2E}
+.hero .pick.alt{background:#fff;color:#0A0A0A;border:1.5px solid #0A0A0A}
+.sheet{right:0;top:0;width:132px;filter:drop-shadow(0 10px 14px rgba(0,0,0,.18))}
+.sheet g>rect:first-child{stroke:#D4D4D8;stroke-width:1}
+.sheet [fill="#2447F5"]{fill:#9A9AA3}.sheet [fill="#C9D3F5"]{fill:#D9D9DE}.sheet [fill="#E3E8FA"]{fill:#ECECEE}
+.sheet [fill="#5CF2C0"]{fill:#C6F432}.sheet [stroke="#5CF2C0"]{stroke:#0A0A0A}.sheet stop{stop-color:#C6F432}
+.item,.line,.hit,.meta,summary,.card-conduce{box-shadow:none}
+.item.flag,.line.flag{box-shadow:inset 0 0 0 1.5px var(--warn-line)}
+.line .big{background:#0A0A0A;color:#C6F432;border-radius:999px}
+.line.flag .big{background:#0A0A0A;color:#C6F432}
+nav{background:rgba(255,255,255,.95)}
+nav button[aria-selected=true]{background:#0A0A0A;color:#fff}
 </style>
 </head>
 <body>
@@ -298,8 +325,7 @@ const $ = id => document.getElementById(id);
 const KEY = "escaner-materiales-v1", PKEY = "escaner-materiales-clave";
 let state = { rows: [], meta: { fecha: "", brigada: "", circuito: "" }, sheet: 0 };
 try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && Array.isArray(s.rows)) state = s; } catch (e) {}
-const saveLocal = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} };
-const save = () => { saveLocal(); if (typeof pushSoon === "function") pushSoon(); };
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} };
 let sample = false, ctl = null, busy = false, listing = false, confirmClear = false;
 
 const UNITS = [[/^(m|mt|mts|mtr|mtrs|metro|metros|ml)$/, "mt"], [/^(pie|pies|ft)$/, "pies"], [/^(u|ud|uds|un|und|unds|unid|unidad|unidades|pz|pza|pzas|pieza|piezas)$/, ""], [/^(lb|lbs|libra|libras)$/, "lb"], [/^(kg|kgs|kilo|kilos)$/, "kg"]];
@@ -698,7 +724,7 @@ $("clear").onclick = () => {
     return;
   }
   confirmClear = false; $("clear").textContent = "Borrar todo";
-  state = { rows: [], meta: { fecha: "", brigada: "", circuito: "" }, sheet: 0, rev: state.rev };
+  state = { rows: [], meta: { fecha: "", brigada: "", circuito: "" }, sheet: 0 };
   $("thumbs").textContent = ""; say("status", ""); say("msg", ""); save(); render();
 };
 
@@ -1025,42 +1051,7 @@ async function refreshList() {
     if (j.exists && j.text !== pack([...cat])) setCatalog(unpack(j.text));
   } catch (e) {}
 }
-document.addEventListener("visibilitychange", () => { if (!document.hidden) { refreshList(); pullReport(); } });
-
-/* ----- sincronizar el reporte entre celular y PC ----- */
-let pushTimer = null, dirty = false, syncing = false;
-const typing = () => { const a = document.activeElement; return a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && !$("gate").contains(a); };
-function adopt(rev, remote) {
-  state = Object.assign({ rows: [], meta: { fecha: "", brigada: "", circuito: "" }, sheet: 0 }, remote, { rev });
-  dirty = false; saveLocal(); render();
-}
-function pushSoon() { if (!sample) return; dirty = true; clearTimeout(pushTimer); pushTimer = setTimeout(pushReport, 1200); }
-async function pushReport() {
-  if (!sample || syncing || !dirty) return;
-  syncing = true;
-  try {
-    const strip = o => JSON.stringify({ ...o, rev: 0 });
-    const sent = strip(state);
-    const r = await api("/api/reporte", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ baseRev: state.rev || 0, state }) });
-    const j = await r.json().catch(() => null);
-    if (r.ok && j) {
-      state.rev = j.rev; saveLocal();
-      dirty = strip(state) !== sent; // si cambió mientras se guardaba, se vuelve a enviar
-    } else if (r.status === 409 && j && j.state) { adopt(j.rev, j.state); say("status", "El reporte se actualizó desde otro dispositivo."); }
-  } catch (e) {} finally { syncing = false; if (dirty) { clearTimeout(pushTimer); pushTimer = setTimeout(pushReport, 3000); } }
-}
-async function pullReport() {
-  if (!sample || syncing || dirty || busy || editing || pending.length || typing()) return;
-  syncing = true;
-  try {
-    const r = await api("/api/reporte?rev=" + (state.rev || 0));
-    const j = await r.json().catch(() => null);
-    if (!r.ok || !j || j.same) return;
-    if (j.state) { if (!dirty) adopt(j.rev, j.state); }
-    else if (state.rows.length) { syncing = false; dirty = true; await pushReport(); }
-  } catch (e) {} finally { syncing = false; }
-}
-setInterval(() => { if (!document.hidden) pullReport(); }, 8000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) refreshList(); });
 $("gateForm").onsubmit = e => {
   e.preventDefault();
   try { localStorage.setItem(PKEY, $("pw").value); } catch (_) {}
@@ -1072,7 +1063,6 @@ $("logout").onclick = () => { try { localStorage.removeItem(PKEY); } catch (e) {
 try { const t = localStorage.getItem(CKEY); if (t) { const c = unpack(t); setTimeout(() => { if (!cat.size && catState !== "listo") setCatalog(c); }); } } catch (e) {}
 setBusy(false); catUI(); search();
 if (pass()) startCatalog(); else showGate("");
-setTimeout(function first() { if (sample) pullReport(); else setTimeout(first, 1000); }, 1000);
 </script>
 </body>
 </html>
