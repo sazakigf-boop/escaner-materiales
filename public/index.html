@@ -121,7 +121,7 @@ details[open] summary::after{content:"−"}
 
 /* avisos */
 #status,#msg,#catMsg,#catStatus{overflow-wrap:anywhere;font-size:14.5px}
-#status:empty,#msg:empty,#catMsg:empty,#catStatus:empty,#results:empty,#sum:empty,#total:empty,#thumbs:empty,#found:empty{display:none}
+#status:empty,#msg:empty,#catMsg:empty,#catStatus:empty,#results:empty,#sum:empty,#total:empty,#thumbs:empty,#found:empty,#quota:empty,#adminMsg:empty{display:none}
 .err{color:var(--danger);font-weight:500}
 .scanning #status:not(:empty)::after,.scanning #catStatus:not(:empty)::after{content:"";display:block;height:4px;margin-top:8px;border-radius:4px;background:linear-gradient(90deg,transparent,var(--brand),transparent) 0 0/45% 100% no-repeat var(--line);animation:sweep 1.3s linear infinite}
 @keyframes sweep{from{background-position:-80% 0}to{background-position:180% 0}}
@@ -171,16 +171,34 @@ button,.pick{border-radius:999px}
 .line.flag .big{background:#0A0A0A;color:#C6F432}
 nav{background:rgba(255,255,255,.95)}
 nav button[aria-selected=true]{background:#0A0A0A;color:#fff}
+#quota,#adminMsg{font-size:14px;color:var(--muted)}
+.who{font-size:13px;color:var(--muted);max-width:90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chk{flex-direction:row;align-items:center;gap:10px;font-size:15px;font-weight:500;color:var(--ink)}
+.chk input{width:22px;height:22px;flex:none;margin:0;accent-color:#0A0A0A}
+.user{display:flex;flex-direction:column;gap:10px;background:var(--card);border-radius:16px;padding:14px;min-width:0}
+.user .top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.user .name{font:700 17px/1.2 var(--font);overflow-wrap:anywhere}
+.user p{overflow-wrap:anywhere}
+.tag{font:600 12.5px/1 var(--font);padding:6px 10px;border-radius:999px;background:#0A0A0A;color:#C6F432;white-space:nowrap}
+.tag.off{background:var(--warn-bg);color:var(--warn);box-shadow:inset 0 0 0 1.5px var(--warn-line)}
+.user .more{display:flex;flex-direction:column;gap:10px;border-top:1px solid var(--line);padding-top:12px}
+button.sure{background:var(--danger);color:#fff;border-color:transparent}
+#users,#log{display:flex;flex-direction:column;gap:10px}
+.ev{font-size:14px;padding:8px 2px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.ev small{display:block;color:var(--muted);font-size:12.5px}
+#gateLoad{text-align:center}
 </style>
 </head>
 <body>
-<div id="gate" hidden>
-  <form id="gateForm">
+<div id="gate">
+  <p class="muted" id="gateLoad">Cargando…</p>
+  <form id="gateForm" hidden>
     <div class="mark"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M9 13V9h4M19 9h4v4M23 19v4h-4M13 23H9v-4M9 16h14"/></svg></div>
-    <div><h1 style="font-size:26px;line-height:1.1">Escáner de materiales</h1><p class="muted" style="margin-top:6px">Escribe la contraseña para entrar.</p></div>
-    <label>Contraseña<input type="password" id="pw" autocomplete="current-password" required></label>
+    <div><h1 style="font-size:26px;line-height:1.1">Escáner de materiales</h1><p class="muted" style="margin-top:6px">Escribe tu nombre y tu clave para entrar.</p></div>
+    <label>Nombre<input type="text" id="gu" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
+    <label>Clave<input type="password" id="pw" autocomplete="current-password" required></label>
     <p id="gateErr" role="alert"></p>
-    <button class="primary" type="submit">Entrar</button>
+    <button class="primary" type="submit" id="gateBtn">Entrar</button>
   </form>
 </div>
 
@@ -188,6 +206,7 @@ nav button[aria-selected=true]{background:#0A0A0A;color:#fff}
   <div class="bar">
     <div class="mark"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M9 13V9h4M19 9h4v4M23 19v4h-4M13 23H9v-4M9 16h14"/></svg></div>
     <b>Escáner de materiales</b>
+    <span class="who" id="who"></span>
     <button id="logout" type="button">Salir</button>
   </div>
 
@@ -199,8 +218,8 @@ nav button[aria-selected=true]{background:#0A0A0A;color:#fff}
 <g fill="none" stroke="#5CF2C0" stroke-width="2.4" stroke-linecap="round"><path d="M10 26V12q0-3 3-3h14M123 9h14q3 0 3 3v14M140 170v14q0 3-3 3h-14M27 187H13q-3 0-3-3v-14"/></g>
 <g class="scan"><rect x="4" y="-30" width="142" height="30" fill="url(#tr)"/><rect x="4" y="-1.5" width="142" height="3" rx="1.5" fill="#5CF2C0"/></g></svg>
     <div class="copy">
-      <h1>Tira la foto del reporte</h1>
-      <p>Yo leo los códigos y tú revisas lo que salió.</p>
+      <h1 id="heroT">Tira la foto del reporte</h1>
+      <p id="heroP">Yo leo los códigos y tú revisas lo que salió.</p>
     </div>
     <div class="acts2">
       <label class="pick go" id="camLbl"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Tomar foto<input type="file" id="cam" accept="image/*" capture="environment"></label>
@@ -209,6 +228,7 @@ nav button[aria-selected=true]{background:#0A0A0A;color:#fff}
   </header>
 
   <div class="feed">
+    <p id="quota" role="status"></p>
     <div id="thumbs"></div>
     <p id="status" role="status"></p>
     <button id="stop" hidden>Detener</button>
@@ -279,7 +299,7 @@ nav button[aria-selected=true]{background:#0A0A0A;color:#fff}
     <div id="results"></div>
   </section>
 
-  <section class="card-conduce">
+  <section class="card-conduce" id="secConduce">
     <h2>Agregar desde un conduce</h2>
     <p class="muted">Tira la foto de un conduce. Solo se agrega lo que no esté en tu lista.</p>
     <label class="pick primary" id="catCamLbl"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Foto del conduce<input type="file" id="catCam" accept="image/*" capture="environment"></label>
@@ -299,7 +319,7 @@ nav button[aria-selected=true]{background:#0A0A0A;color:#fff}
     </section>
   </div>
 
-  <section>
+  <section id="secPegar">
     <details>
       <summary><h2>Pegar o subir un listado</h2></summary>
       <div class="stack">
@@ -311,10 +331,52 @@ nav button[aria-selected=true]{background:#0A0A0A;color:#fff}
     </details>
   </section>
   </div>
+  <div class="panel" id="p-admin" hidden>
+  <h2 class="title">Administrador</h2>
+  <p class="muted">Aquí decides quién entra y qué puede hacer. El servidor revisa todo, no solo la pantalla.</p>
+  <p id="adminMsg" role="status"></p>
+
+  <section class="card-conduce">
+    <h2>Crear usuario</h2>
+    <label>Nombre (letras y números, sin espacios)<input type="text" id="nuName" autocomplete="off" autocapitalize="none" spellcheck="false"></label>
+    <label>Clave (mínimo 8 caracteres)<input type="text" id="nuPass" autocomplete="off" autocapitalize="none" spellcheck="false"></label>
+    <button id="nuGen">Generar una clave</button>
+    <div id="nuPerms" class="stack"></div>
+    <label>Fotos por día (vacío = límite normal)<input type="text" id="nuLimit" inputmode="numeric" autocomplete="off"></label>
+    <button class="primary" id="nuMake">Crear usuario</button>
+  </section>
+
+  <section>
+    <h2>Usuarios</h2>
+    <p class="muted" id="usersInfo"></p>
+    <div id="users"></div>
+  </section>
+
+  <section class="card-conduce">
+    <h2>Límite normal de fotos por día</h2>
+    <p class="muted">Vale para los usuarios que no tengan un límite propio. Tú no tienes límite.</p>
+    <label>Fotos por día<input type="text" id="defLimit" inputmode="numeric" autocomplete="off"></label>
+    <button id="defSave">Guardar límite normal</button>
+  </section>
+
+  <section class="card-conduce">
+    <h2>Seguridad</h2>
+    <p class="muted">Cerrar todas las sesiones saca a todos los usuarios y tendrán que escribir su clave otra vez. Tú sigues dentro.</p>
+    <button id="closeAll">Cerrar todas las sesiones</button>
+  </section>
+
+  <section>
+    <h2>Registro</h2>
+    <p class="muted">Lo más reciente primero. Se guardan 60 días.</p>
+    <button id="logRefresh">Actualizar</button>
+    <div id="log"></div>
+  </section>
+  </div>
   <nav role="tablist" aria-label="Secciones">
     <button role="tab" id="tab-reporte" aria-selected="true"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M4 12h16"/></svg><span>Reporte</span></button>
     <button role="tab" id="tab-resumen" aria-selected="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V11M12 20V4M19 20v-6"/></svg><span id="resLabel">Resumen</span></button>
     <button role="tab" id="tab-materiales" aria-selected="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg><span>Materiales</span></button>
+    <button role="tab" id="tab-admin" aria-selected="false" hidden><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/></svg><span>Admin</span></button>
   </nav>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -322,11 +384,14 @@ nav button[aria-selected=true]{background:#0A0A0A;color:#fff}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
 <script>
 const $ = id => document.getElementById(id);
-const KEY = "escaner-materiales-v1", PKEY = "escaner-materiales-clave";
+const KEY = "escaner-materiales-v1", YKEY = "escaner-materiales-yo";
 let state = { rows: [], meta: { fecha: "", brigada: "", circuito: "" }, sheet: 0 };
 try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && Array.isArray(s.rows)) state = s; } catch (e) {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} };
 let sample = false, ctl = null, busy = false, listing = false, confirmClear = false;
+let ME = null, QUOTA = null; // quién entró y cuántas fotos lleva hoy (lo manda el servidor)
+const can = p => !!ME && (ME.role === "admin" || ME.perms[p] === true);
+const lsGet = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
 
 const UNITS = [[/^(m|mt|mts|mtr|mtrs|metro|metros|ml)$/, "mt"], [/^(pie|pies|ft)$/, "pies"], [/^(u|ud|uds|un|und|unds|unid|unidad|unidades|pz|pza|pzas|pieza|piezas)$/, ""], [/^(lb|lbs|libra|libras)$/, "lb"], [/^(kg|kgs|kilo|kilos)$/, "kg"]];
 function amount(v) {
@@ -470,11 +535,14 @@ function render() {
   for (const k of ["fecha", "brigada", "circuito"]) $(k).value = state.meta[k] || "";
   totals();
 }
+const TABS = ["reporte", "resumen", "materiales", "admin"];
 function showTab(name) {
-  for (const t of ["reporte", "resumen", "materiales"]) { $("p-" + t).hidden = t !== name; $("tab-" + t).setAttribute("aria-selected", t === name); }
+  if ($("tab-" + name).hidden) return;
+  for (const t of TABS) { $("p-" + t).hidden = t !== name; $("tab-" + t).setAttribute("aria-selected", t === name); }
   window.scrollTo(0, 0);
+  if (name === "admin") loadAdmin();
 }
-for (const t of ["reporte", "resumen", "materiales"]) $("tab-" + t).onclick = () => showTab(t);
+for (const t of TABS) $("tab-" + t).onclick = () => showTab(t);
 $("goSum").onclick = () => showTab("resumen");
 $("pend").onclick = () => {
   const i = state.rows.findIndex(r => reasons(r).length);
@@ -503,17 +571,17 @@ $("add").onclick = () => {
 };
 
 /* ----- conexión con el servidor (Netlify) ----- */
-const pass = () => { try { return localStorage.getItem(PKEY) || ""; } catch (e) { return ""; } };
 async function api(path, opts = {}) {
   let r;
-  try { r = await fetch(path, { ...opts, headers: { ...(opts.headers || {}), "x-app-password": pass() } }); }
+  try { r = await fetch(path, { ...opts, credentials: "same-origin" }); }
   catch (e) { throw { code: e && e.name === "AbortError" ? "cancelled" : "network" }; }
-  if (r.status === 401) { sample = false; showGate("La contraseña no es correcta."); throw { code: "auth" }; }
+  if (r.status === 401) { sample = false; showGate(ERR.auth); throw { code: "auth" }; }
   return r;
 }
 async function readPhoto(kind, imgs, signal) {
   const r = await api("/api/leer", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ kind, images: imgs }), signal });
   const j = await r.json().catch(() => null);
+  if (j && j.cuota) { QUOTA = j.cuota; showQuota(); }
   if (!r.ok) throw { code: (j && j.code) || "server" };
   return j.data;
 }
@@ -538,8 +606,13 @@ async function images(file) {
   } catch (e) { throw { code: "image_rejected" }; } finally { bmp.close && bmp.close(); }
 }
 const ERR = {
-  auth: "La contraseña no es correcta. Vuelve a entrar.",
-  config_pw: "Falta la contraseña en Netlify. Agrega la variable APP_PASSWORD y vuelve a publicar.",
+  auth: "Tu sesión terminó. Escribe tu nombre y tu clave otra vez.",
+  forbidden: "Tu usuario no tiene permiso para eso.",
+  limit_day: "Ya usaste todas tus fotos de hoy. Mañana puedes seguir, o pide al administrador que suba tu límite.",
+  config_secret: "Falta SESSION_SECRET en Netlify (mínimo 32 caracteres). Agrega la variable y vuelve a publicar.",
+  config_admin: "Falta ADMIN_PASSWORD en Netlify. Agrega la variable y vuelve a publicar.",
+  bad_login: "El nombre o la clave no son correctos.",
+  disabled: "Tu usuario está desactivado. Habla con el administrador.",
   config_key: "Falta o no sirve la clave de Gemini. Revisa la variable GEMINI_API_KEY en Netlify.",
   model: "Gemini no encontró ese modelo. Revisa la variable GEMINI_MODEL en Netlify.",
   rate_limited: "Gemini llegó al límite de uso por ahora. Espera un minuto y vuelve a elegir la foto. Si sigue, prueba más tarde o mañana. No voy a reintentar solo.",
@@ -571,7 +644,7 @@ function sameAsAnother(id) {
   });
 }
 async function scan(files) {
-  if (!files.length || busy || !sample) return;
+  if (!files.length || busy || !sample || !can("escaner")) return;
   $("thumbs").textContent = ""; say("msg", "");
   setBusy(true);
   let done = 0, added = 0;
@@ -743,7 +816,7 @@ const pack = entries => entries.map(([c, d]) => c + "\t" + d).join("\n");
 const unpack = text => text.split("\n").filter(Boolean).map(l => { const i = l.indexOf("\t"); return [l.slice(0, i), l.slice(i + 1)]; });
 function catUI() {
   const n = cat.size;
-  $("catInfo").textContent = n ? `${n} materiales guardados` + (catState === "local" ? " (copia de este equipo, sin conexión)" : "") : catState === "cargando" ? "Cargando…" : "Tu lista está vacía.";
+  $("catInfo").textContent = !can("ver") ? "Tu usuario no tiene permiso para ver la lista." : n ? `${n} materiales guardados` + (catState === "local" ? " (copia de este equipo, sin conexión)" : "") : catState === "cargando" ? "Cargando…" : "Tu lista está vacía.";
   $("saveCat").disabled = saving || (catState !== "listo" && catState !== "local");
   $("delCat").disabled = saving; $("delCat").hidden = !n;
 }
@@ -865,7 +938,7 @@ function preview(out) {
 }
 
 async function scanList(files) {
-  if (!files.length || busy || !sample || !listReady()) return;
+  if (!files.length || busy || !sample || !can("escaner") || !listReady()) return;
   listing = true; setBusy(true); say("catMsg", "");
   let done = 0, total = 0;
   try {
@@ -921,7 +994,7 @@ async function changeList(entries, done) {
   saving = true; catUI(); say("catMsg", "Guardando…");
   try { await store(entries); say("catMsg", done); return true; }
   catch (e) {
-    say("catMsg", e && e.code === "auth" ? ERR.auth : e && e.code === "too_big" ? "La lista es demasiado grande para guardarla." : "No se pudo guardar. Revisa tu conexión e intenta de nuevo.", true);
+    say("catMsg", e && (e.code === "auth" || e.code === "forbidden") ? ERR[e.code] : e && e.code === "too_big" ? "La lista es demasiado grande para guardarla." : "No se pudo guardar. Revisa tu conexión e intenta de nuevo.", true);
     return false;
   } finally { saving = false; catUI(); }
 }
@@ -982,7 +1055,8 @@ function hit(c, d) {
   acts.append(change, drop);
   const what = el("div", { className: "what" });
   what.append(el("div", { className: "code", textContent: c }), d);
-  box.append(what, n, b, acts);
+  box.append(what, n, b);
+  if (can("editar")) box.append(acts);
   return box;
 }
 function editor() {
@@ -1016,35 +1090,230 @@ async function editList(entries, done) {
 }
 $("buscar").oninput = search;
 
-/* ----- entrada con contraseña y arranque ----- */
-function showGate(msg) { $("gate").hidden = false; $("gateErr").textContent = msg || ""; $("pw").value = ""; setBusy(false); setTimeout(() => $("pw").focus(), 50); }
+/* ----- panel de administrador (la seguridad de verdad está en el servidor) ----- */
+const PERM_TEXT = [["ver", "Ver la lista de materiales"], ["escaner", "Usar el escáner de fotos (gasta la cuota de Gemini)"], ["editar", "Editar la lista de materiales"]];
+const ADERR = {
+  bad_name: "El nombre debe tener de 3 a 30 letras, números, punto, guion o guion bajo, sin espacios. No puede ser admin.",
+  bad_pass: "La clave necesita al menos 8 caracteres.",
+  bad_limit: "El límite debe ser un número entero de 0 a 1000.",
+  exists: "Ese nombre ya existe.",
+  nouser: "Ese usuario ya no existe."
+};
+let adminUsers = [], defaultLimit = 30, openUser = "";
+const adminSay = (t, bad) => say("adminMsg", t, bad);
+const adminError = e => ADERR[e && e.code] || ERR[e && e.code] || "No se pudo. Revisa tu conexión e inténtalo de nuevo.";
+const when = iso => new Date(iso).toLocaleString("es-DO", { timeZone: "America/Santo_Domingo", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+const limitValue = v => { v = v.trim(); return v === "" ? null : /^\d{1,4}$/.test(v) ? Number(v) : undefined; };
+function genPass() {
+  const a = "abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  return [...crypto.getRandomValues(new Uint32Array(10))].map(n => a[n % a.length]).join("");
+}
+// Casillas de permisos. Escáner y editar necesitan ver la lista, y la pantalla lo marca sola.
+function permBoxes(box, perms) {
+  box.textContent = "";
+  const cb = {};
+  for (const [k, t] of PERM_TEXT) {
+    const l = el("label", { className: "chk" }), i = el("input", { type: "checkbox", checked: !!perms[k] });
+    l.append(i, t); box.append(l); cb[k] = i;
+    i.onchange = () => {
+      if (k !== "ver" && i.checked) cb.ver.checked = true;
+      if (k === "ver" && !i.checked) cb.escaner.checked = cb.editar.checked = false;
+    };
+  }
+  return () => ({ ver: cb.ver.checked, escaner: cb.escaner.checked, editar: cb.editar.checked });
+}
+const newPerms = permBoxes($("nuPerms"), { ver: true, escaner: true, editar: false });
+
+async function adm(accion, datos) {
+  const r = await api("/api/admin", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ accion, ...datos }) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw { code: j.code || "server" };
+  return j;
+}
+async function change(accion, datos, okText) {
+  adminSay("Guardando…");
+  try { await adm(accion, datos); await loadUsers(); adminSay(okText); return true; }
+  catch (e) { if (!(e && e.code === "auth")) adminSay(adminError(e), true); return false; }
+}
+function twice(btn, text, run) {
+  let sure = false;
+  btn.onclick = () => {
+    if (!sure) {
+      sure = true; btn.textContent = "Toca otra vez para confirmar"; btn.classList.add("sure");
+      setTimeout(() => { sure = false; btn.textContent = text; btn.classList.remove("sure"); }, 4000);
+      return;
+    }
+    run();
+  };
+}
+function drawUsers() {
+  const box = $("users"); box.textContent = "";
+  $("usersInfo").textContent = adminUsers.length ? `${adminUsers.length} ${adminUsers.length === 1 ? "usuario" : "usuarios"}` : "Todavía no has creado usuarios.";
+  for (const u of adminUsers) {
+    const card = el("div", { className: "user" }), top = el("div", { className: "top" });
+    top.append(el("span", { className: "name", textContent: u.nombre }), el("span", { className: "tag" + (u.activo ? "" : " off"), textContent: u.activo ? "Activo" : "Desactivado" }));
+    const can3 = PERM_TEXT.filter(([k]) => u.permisos[k]).map(([, t]) => t.replace(/ \(.*\)/, "").toLowerCase());
+    card.append(top,
+      el("p", { className: "muted", textContent: `Fotos hoy: ${u.hoy} de ${u.limite ?? defaultLimit}. Últimos 7 días: ${u.semana}.` }),
+      el("p", { className: "muted", textContent: "Puede: " + (can3.length ? can3.join(", ") : "nada") + "." }),
+      el("p", { className: "muted", textContent: u.entrada ? "Última entrada: " + when(u.entrada) : "Todavía no ha entrado." }));
+    const toggle = el("button", { textContent: openUser === u.nombre ? "Cerrar" : "Administrar" });
+    toggle.onclick = () => { openUser = openUser === u.nombre ? "" : u.nombre; drawUsers(); };
+    card.append(toggle);
+    if (openUser === u.nombre) {
+      const more = el("div", { className: "more" }), pbox = el("div", {});
+      const getP = permBoxes(pbox, u.permisos);
+      const lim = el("input", { type: "text", inputMode: "numeric", value: u.limite ?? "", placeholder: `Normal (${defaultLimit})` });
+      lim.setAttribute("autocomplete", "off");
+      const ll = el("label", { textContent: "Fotos por día (vacío = límite normal)" }); ll.append(lim);
+      const save = el("button", { className: "primary", textContent: "Guardar permisos y límite" });
+      save.onclick = () => { const v = limitValue(lim.value); if (v === undefined) return adminSay(ADERR.bad_limit, true); change("cambiar", { nombre: u.nombre, permisos: getP(), limite: v }, `Guardado: ${u.nombre}.`); };
+      const onoff = el("button", { textContent: u.activo ? "Desactivar (no podrá entrar)" : "Volver a activar" });
+      onoff.onclick = () => change("cambiar", { nombre: u.nombre, activo: !u.activo }, u.activo ? `${u.nombre} quedó desactivado.` : `${u.nombre} quedó activo.`);
+      const out = el("button", { textContent: "Cerrar sus sesiones" });
+      out.onclick = () => change("cerrar_usuario", { nombre: u.nombre }, `Sesiones cerradas: ${u.nombre}.`);
+      const pw = el("input", { type: "text", placeholder: "Clave nueva (mínimo 8)" });
+      pw.setAttribute("autocomplete", "off"); pw.setAttribute("autocapitalize", "none"); pw.setAttribute("spellcheck", "false");
+      const pl = el("label", { textContent: "Cambiar la clave" }); pl.append(pw);
+      const gen = el("button", { textContent: "Generar una clave" });
+      gen.onclick = () => { pw.value = genPass(); };
+      const setPw = el("button", { textContent: "Guardar la clave nueva" });
+      setPw.onclick = async () => { if (await change("clave", { nombre: u.nombre, clave: pw.value }, `Clave cambiada: ${u.nombre}. Dásela en persona o por un medio privado.`)) pw.value = ""; };
+      const del = el("button", { textContent: "Borrar usuario" });
+      twice(del, "Borrar usuario", () => { openUser = ""; change("borrar", { nombre: u.nombre }, `Borrado: ${u.nombre}.`); });
+      more.append(pbox, ll, save, onoff, out, pl, gen, setPw, del);
+      card.append(more);
+    }
+    box.append(card);
+  }
+}
+const EVENT_TEXT = {
+  entro: e => `${e.usuario} entró`, salio: e => `${e.usuario} salió`,
+  fallo: e => `Intento fallido de entrar como «${e.usuario}»`,
+  bloqueo: e => `Bloqueo de 15 minutos por muchos intentos fallidos («${e.usuario}»)`,
+  desactivado: e => `${e.usuario} intentó entrar, pero está desactivado`,
+  foto: e => `${e.usuario} leyó una foto (${e.detalle === "conduce" ? "conduce" : "hoja"})`,
+  foto_falla: e => `${e.usuario}: una foto falló y no se cuenta (${e.detalle || ""})`,
+  lista: e => `${e.usuario} guardó cambios en la lista (${e.detalle})`,
+  admin: e => `Administrador: ${e.detalle}`
+};
+async function loadLog() {
+  try {
+    const r = await api("/api/admin?ver=registro"); const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw { code: j.code || "server" };
+    $("log").textContent = "";
+    if (!j.eventos.length) return $("log").append(el("p", { className: "muted", textContent: "Todavía no hay nada en el registro." }));
+    for (const e of j.eventos) {
+      const d = el("div", { className: "ev", textContent: (EVENT_TEXT[e.tipo] ? EVENT_TEXT[e.tipo](e) : `${e.usuario || ""} ${e.tipo}`) });
+      d.append(el("small", { textContent: when(e.t) + (e.ip ? " · " + e.ip : "") }));
+      $("log").append(d);
+    }
+  } catch (e) { if (!(e && e.code === "auth")) adminSay(adminError(e), true); }
+}
+async function loadUsers() {
+  const r = await api("/api/admin"); const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw { code: j.code || "server" };
+  adminUsers = j.usuarios; defaultLimit = j.limiteDefecto; $("defLimit").value = defaultLimit;
+  drawUsers();
+}
+async function loadAdmin() {
+  adminSay("Cargando…");
+  try { await loadUsers(); adminSay(""); await loadLog(); }
+  catch (e) { if (!(e && e.code === "auth")) adminSay(adminError(e), true); }
+}
+$("nuGen").onclick = () => { $("nuPass").value = genPass(); };
+$("nuMake").onclick = async () => {
+  const limite = limitValue($("nuLimit").value);
+  if (limite === undefined) return adminSay(ADERR.bad_limit, true);
+  const nombre = $("nuName").value.trim().toLowerCase(), clave = $("nuPass").value;
+  if (await change("crear", { nombre, clave, permisos: newPerms(), limite }, `Usuario creado: ${nombre}. Clave: ${clave}. Anótala y dásela en privado; después ya no se puede ver.`)) {
+    $("nuName").value = $("nuPass").value = $("nuLimit").value = ""; loadLog();
+  }
+};
+$("defSave").onclick = () => {
+  const n = limitValue($("defLimit").value);
+  if (n === undefined || n === null) return adminSay(ADERR.bad_limit, true);
+  change("limite_defecto", { limite: n }, `Límite normal: ${n} fotos por día.`);
+};
+twice($("closeAll"), "Cerrar todas las sesiones", async () => { if (await change("cerrar_todas", {}, "Listo. Todos los usuarios tendrán que entrar otra vez.")) loadLog(); });
+$("logRefresh").onclick = loadLog;
+
+/* ----- entrada con nombre y clave, y arranque ----- */
+function showGate(msg) {
+  $("gateLoad").hidden = true; $("gateForm").hidden = false; $("gate").hidden = false;
+  $("gateErr").textContent = msg || ""; $("pw").value = ""; setBusy(false);
+  setTimeout(() => ($("gu").value ? $("pw") : $("gu")).focus(), 50);
+}
 function unlock() { $("gate").hidden = true; sample = true; say("status", ""); say("catStatus", ""); setBusy(false); }
+// Los botones que se esconden son solo comodidad: el servidor vuelve a revisar cada permiso.
+function applyPerms() {
+  const scan = can("escaner"), ver = can("ver"), edit = can("editar");
+  $("tab-admin").hidden = ME.role !== "admin";
+  $("tab-materiales").hidden = !ver;
+  $("camLbl").parentElement.hidden = !scan;
+  $("secConduce").hidden = !(scan && edit);
+  $("secPegar").hidden = !edit;
+  $("heroT").textContent = scan ? "Tira la foto del reporte" : "Agrega tus materiales";
+  $("heroP").textContent = scan ? "Yo leo los códigos y tú revisas lo que salió." : "Búscalos en Materiales o agrega filas a mano.";
+}
+function showQuota() {
+  $("who").textContent = ME ? ME.name : "";
+  $("quota").textContent = !ME ? "" : !can("escaner") ? "Tu usuario no puede leer fotos. Agrega filas a mano o desde Materiales."
+    : ME.role === "admin" || !QUOTA ? "" : `Fotos de hoy: ${QUOTA.usadas} de ${QUOTA.maximo}`;
+}
+// Otra persona en el mismo celular no hereda el reporte ni la lista de quien estuvo antes.
+function wipeLocal() {
+  state = { rows: [], meta: { fecha: "", brigada: "", circuito: "" }, sheet: 0 };
+  cat = new Map(); index = []; bySuffix = new Map(); pending = []; ignored = new Set();
+  try { localStorage.removeItem(KEY); localStorage.removeItem(CKEY); } catch (e) {}
+  $("thumbs").textContent = "";
+}
+async function start(j) {
+  ME = j.me; QUOTA = j.cuota || null;
+  const prev = lsGet(YKEY);
+  if (prev && prev.name !== ME.name) wipeLocal();
+  try { localStorage.setItem(YKEY, JSON.stringify({ name: ME.name, role: ME.role, perms: ME.perms, dentro: true })); } catch (e) {}
+  if (!can("ver")) { try { localStorage.removeItem(CKEY); } catch (e) {} }
+  unlock(); applyPerms(); showQuota(); render(); showTab("reporte");
+  await startCatalog();
+}
 async function startCatalog() {
+  if (!can("ver")) { catState = "listo"; catUI(); search(); return; }
   try {
     const r = await api("/api/lista");
     const j = await r.json().catch(() => ({}));
     if (!r.ok) throw { code: j.code || "server" };
-    unlock();
-    if (j.exists) { catState = "listo"; setCatalog(unpack(j.text || "")); return; }
-    // Primera vez: se importa lista-materiales.csv y se guarda en el servidor.
-    let items = null;
-    try { const t = await (await fetch("/lista-materiales.csv")).text(); const out = blank(); collect(textTable(t, true), out); if (out.items.size) items = [...out.items]; } catch (e) {}
     catState = "listo";
-    if (!items) { catUI(); return; }
-    say("catMsg", "Cargando tu lista inicial…");
-    try { await store(items); say("catMsg", `Lista inicial cargada: ${items.length} materiales.`); }
-    catch (e) { catState = "local"; setCatalog(items); say("catMsg", "Se leyó la lista pero no se pudo guardar en el servidor. Recarga la página.", true); }
+    if (j.exists) setCatalog(unpack(j.text || "")); else catUI();
   } catch (e) {
     if (e && e.code === "auth") return;
-    if (e && e.code === "config_pw") { showGate(ERR.config_pw); return; }
-    unlock();
     catState = cat.size ? "local" : "error";
     say("catMsg", ERR[e && e.code] || "No se pudo abrir la lista guardada. Recarga la página.", true);
     catUI();
   }
 }
+// Sin internet: solo se abre en un equipo donde ya había entrado alguien, con lo que ya hay guardado ahí.
+function offline() {
+  const yo = lsGet(YKEY);
+  if (!yo || !yo.dentro) return showGate(ERR.network);
+  ME = { name: yo.name, role: "user", perms: yo.perms || {}, limit: null }; QUOTA = null;
+  unlock(); applyPerms(); showQuota();
+  let t = null; try { t = localStorage.getItem(CKEY); } catch (e) {}
+  if (t && can("ver")) { catState = "local"; setCatalog(unpack(t)); } else { catState = "error"; catUI(); }
+  render();
+  say("catMsg", "Sin conexión con el servidor. Puedes trabajar con lo que hay en este equipo.", true);
+}
+async function boot() {
+  let r;
+  try { r = await fetch("/api/sesion", { credentials: "same-origin" }); } catch (e) { return offline(); }
+  const j = await r.json().catch(() => null);
+  if (r.status === 401) return showGate("");
+  if (r.status >= 500 && !(j && j.code)) return offline();
+  if (!r.ok || !j || !j.me) return showGate(ERR[j && j.code] || ERR.server);
+  start(j);
+}
 async function refreshList() {
-  if (!sample || saving || editing || pending.length || catState !== "listo") return;
+  if (!sample || !can("ver") || saving || editing || pending.length || catState !== "listo") return;
   try {
     const r = await api("/api/lista"); if (!r.ok) return;
     const j = await r.json();
@@ -1052,17 +1321,26 @@ async function refreshList() {
   } catch (e) {}
 }
 document.addEventListener("visibilitychange", () => { if (!document.hidden) refreshList(); });
-$("gateForm").onsubmit = e => {
+$("gateForm").onsubmit = async e => {
   e.preventDefault();
-  try { localStorage.setItem(PKEY, $("pw").value); } catch (_) {}
-  $("gateErr").textContent = "Entrando…";
-  startCatalog();
+  $("gateBtn").disabled = true; $("gateErr").textContent = "Entrando…";
+  try {
+    const r = await fetch("/api/login", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify({ usuario: $("gu").value, clave: $("pw").value }) });
+    const j = await r.json().catch(() => null);
+    $("pw").value = "";
+    if (!r.ok || !j || !j.me) $("gateErr").textContent = j && j.code === "locked" ? `Demasiados intentos. Espera ${j.minutos || 15} minutos e inténtalo de nuevo.` : ERR[j && j.code] || ERR.server;
+    else { $("gateErr").textContent = ""; await start(j); }
+  } catch (err) { $("gateErr").textContent = ERR.network; }
+  finally { $("gateBtn").disabled = false; }
 };
-$("logout").onclick = () => { try { localStorage.removeItem(PKEY); } catch (e) {} showGate(""); };
+$("logout").onclick = async () => {
+  try { await fetch("/api/sesion", { method: "DELETE", credentials: "same-origin" }); } catch (e) {}
+  try { localStorage.removeItem(CKEY); const y = lsGet(YKEY); if (y) { y.dentro = false; localStorage.setItem(YKEY, JSON.stringify(y)); } } catch (e) {}
+  location.reload();
+};
 
-try { const t = localStorage.getItem(CKEY); if (t) { const c = unpack(t); setTimeout(() => { if (!cat.size && catState !== "listo") setCatalog(c); }); } } catch (e) {}
 setBusy(false); catUI(); search();
-if (pass()) startCatalog(); else showGate("");
+boot();
 </script>
 </body>
 </html>
